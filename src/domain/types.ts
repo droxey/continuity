@@ -23,7 +23,7 @@ export interface Issue { level: 'error'|'warning'; code: string; detail: string;
 export interface FileEntry { name: string; selected: boolean; bytes: number; records?: number }
 export interface Counts { files: number; conversations: number; nodes: number; sources: number; opaque: number; duplicates: number; alternatives: number }
 export interface ValidationReport { issues: Issue[]; counts: Counts; files: FileEntry[]; blocked: boolean; issueCount: number }
-export interface SourceRef { file: string; conversationId: string; nodeId: string; messageId: string | null; part: number }
+export interface SourceRef { file: string; recordIndex: number; conversationId: string; nodeId: string; messageId: string | null; part: number }
 export interface ImportBundle {
   sources: SourceText[]
   report: ValidationReport
