@@ -43,3 +43,16 @@ test('keeps distinct sentence categories and exact projected offsets',()=>{
   expect(items.map(i=>i.category)).toEqual(['preferences','instructions','workflows'])
   expect(items.map(i=>text.slice(i.spans![0].start,i.spans![0].end))).toEqual(items.map(i=>i.text))
 })
+test('classifies bounded chunks only from evidence in each chunk',async()=>{
+  const {extractCandidates}=await import('./extract')
+  const text='I prefer '+ 'x'.repeat(15991) + 'z'.repeat(100)
+  const result=extractCandidates([source('long',text)])
+  expect(result.items).toHaveLength(1)
+  expect(result.items[0].category).toBe('preferences')
+  expect(result.unclassified).toHaveLength(1)
+  expect(result.unclassified[0]).toMatchObject({text:'z'.repeat(100),included:false})
+  for(const entry of [...result.items,...result.unclassified]) {
+    const span=entry.spans![0]
+    expect(text.slice(span.start,span.end)).toBe(entry.text)
+  }
+})
