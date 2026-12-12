@@ -1,5 +1,7 @@
+import {unzipSync} from 'fflate';
 import {expect,test} from 'vitest';
 import type {ExtractedItem,SourceText} from '../domain/types';
+import type {PrivacyPolicy} from '../privacy';
 import {buildContinuityPackage} from './package';
 
 const source=(id:string,time:number|null):SourceText=>({
@@ -35,3 +37,49 @@ test('leaves unknown source time null in JSON and labels it unknown in Markdown'
   expect(text).toContain('Branch: active. Source date (UTC, ISO 8601): unknown.');
   expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
 });
+
+const protectedTerm='Moonlit Cartographer';
+const protectedText=`A fictional note names ${protectedTerm}.`;
+const protectedSource:SourceText={
+  ...source('private',null),text:protectedText,
+  file:`${protectedTerm}.json`,conversation:protectedTerm,node:protectedTerm,
+};
+const protectedItem:ExtractedItem={
+  ...item('private'),text:protectedText,
+  spans:[{sourceId:'private',start:0,end:protectedText.length}],
+};
+const removalPolicy:PrivacyPolicy={
+  terms:[{value:protectedTerm,category:'PD-002',decision:{action:'remove'}}],
+};
+const decode=(bytes:Uint8Array)=>new TextDecoder().decode(bytes);
+
+test('removes a protected term from final JSON, Markdown, and every ZIP member',async()=>{
+  const options={sources:[protectedSource],items:[protectedItem],policy:removalPolicy,removal:true} as const;
+  const json=await buildContinuityPackage({...options,format:'json'});
+  const markdown=await buildContinuityPackage({...options,format:'markdown'});
+  const zip=await buildContinuityPackage({...options,format:'zip'});
+  const jsonText=decode(json.bytes);
+  const markdownText=decode(markdown.bytes);
+  const members=unzipSync(zip.bytes);
+
+  expect(Object.keys(members).sort()).toEqual(['continuity.json','continuity.md','manifest.json']);
+  for (const text of [jsonText,markdownText,...Object.values(members).map(decode)]) {
+    expect(text).not.toContain(protectedTerm);
+  }
+  expect(decode(members['continuity.json'])).toBe(jsonText);
+  expect(decode(members['continuity.md'])).toBe(markdownText);
+  expect(JSON.parse(jsonText).items[0].text).toContain('[removed]');
+  expect(JSON.parse(jsonText).sources[0].text).toContain('[removed]');
+  expect(markdownText).toContain('[removed]');
+});
+
+test.each(['json','markdown','zip'] as const)(
+  'rejects a %s export when a replacement contains its protected original',async(format)=>{
+    const policy:PrivacyPolicy={
+      terms:[{value:protectedTerm,category:'PD-002',decision:{action:'replace',replacement:`Alias for ${protectedTerm}`}}],
+    };
+    await expect(buildContinuityPackage({
+      sources:[protectedSource],items:[protectedItem],policy,removal:true,format,
+    })).rejects.toThrow(/privacy replacement still contains a protected value/i);
+  },
+);

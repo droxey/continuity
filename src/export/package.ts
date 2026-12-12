@@ -54,7 +54,7 @@ interface Evidence {
   part:number | null;
 }
 
-function evidenceIndex(sources:readonly SourceText[]) {
+function evidenceIndex(sources:readonly SourceText[], projectText:(text:string)=>string) {
   const records=new Map<string,SourceText>();
   for (const source of sources) {
     if (records.has(source.id)) throw new Error('Two sources share one internal reference. Validate this file again.');
@@ -85,7 +85,7 @@ function evidenceIndex(sources:readonly SourceText[]) {
           id='S'+String(ids.size+1).padStart(4,'0');
           ids.set(key,id);
           evidence.push({
-            id, text:source.text.slice(start,end), time:source.time, role:roleOf(source.role), branch:branchOf(source.branch),
+            id, text:projectText(source.text.slice(start,end)), time:source.time, role:roleOf(source.role), branch:branchOf(source.branch),
             file:file(source.file), conversation:conversation(source.conversation),
             node:node(JSON.stringify([source.conversation,source.node])),
             part:Number.isSafeInteger(source.part) && source.part>=0 ? source.part : null,
@@ -106,7 +106,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
   const selected = items.filter(item=>item.included);
   const selectedIds=new Map(selected.map((item,index)=>[item.id,'I'+String(index+1).padStart(4,'0')]));
   if(selectedIds.size!==selected.length && selected.some(item=>item.relationship)) throw new Error('Related items have ambiguous identifiers.');
-  const {evidence,cite} = evidenceIndex(projection.sources);
+  const {evidence,cite} = evidenceIndex(sources,projection.projectText);
   const outputItems = selected.map((item,index)=>{
     if (!item.sourceIds.length || !categories.includes(item.category))
       throw new Error('Each selected item needs a known category and a source.');
