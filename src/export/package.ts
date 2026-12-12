@@ -27,6 +27,12 @@ function quoteText(text: string): string {
     .split('\n').map(line => '    '+line).join('\n');
 }
 
+function utcDate(time:number|null):string {
+  if (time===null || !Number.isFinite(time)) return 'unknown';
+  const date=new Date(time*1000);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : 'unknown';
+}
+
 function packageIds(prefix:string) {
   const refs = new Map<string,string>();
   return (raw:string) => {
@@ -39,6 +45,7 @@ function packageIds(prefix:string) {
 interface Evidence {
   id:string;
   text:string;
+  time:number|null;
   role:string;
   branch:string;
   file:string;
@@ -78,7 +85,7 @@ function evidenceIndex(sources:readonly SourceText[]) {
           id='S'+String(ids.size+1).padStart(4,'0');
           ids.set(key,id);
           evidence.push({
-            id, text:source.text.slice(start,end), role:roleOf(source.role), branch:branchOf(source.branch),
+            id, text:source.text.slice(start,end), time:source.time, role:roleOf(source.role), branch:branchOf(source.branch),
             file:file(source.file), conversation:conversation(source.conversation),
             node:node(JSON.stringify([source.conversation,source.node])),
             part:Number.isSafeInteger(source.part) && source.part>=0 ? source.part : null,
@@ -119,6 +126,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
       })() : undefined,
     };
   });
+  const evidenceById=new Map(evidence.map(source=>[source.id,source]));
   const inputCount=options.excludedCount;
   const counts=options.omissions;
   if(counts && Object.values(counts).some(n=>!Number.isSafeInteger(n)||n<0)) throw new Error('Invalid omission counts.');
@@ -156,7 +164,8 @@ export async function buildContinuityPackage(options:PackageOptions) {
     lines.push('## '+heading,'');
     if (!section.length) lines.push('None.','');
     for (const item of section) {
-      const citations=[...new Set([...item.sourceIds,...item.evidenceIds])].join(', ');
+      const citations=[...new Set([...item.sourceIds,...item.evidenceIds])]
+        .map(id=>`${id} (Source date (UTC, ISO 8601): ${utcDate(evidenceById.get(id)?.time ?? null)})`).join(', ');
       lines.push('### '+item.id+' ('+item.category+')','',
         'Sources: '+citations+'. Speaker: '+item.role+'. Branch: '+item.branch+'.'+(item.edited?' Edited in review.':'')+(item.reviewed?' Reviewed by user.':' Awaiting review.')+(item.relationship?' User marked: '+item.relationship.kind+' '+item.relationship.targetId+'.':''),'',
         quoteText(item.text),'');
@@ -164,7 +173,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
   }
   lines.push('## Source evidence','');
   for (const s of evidence) lines.push('### '+s.id,'',
-    s.file+', conversation '+s.conversation+', node '+s.node+', part '+(s.part ?? 'unknown')+'. Speaker: '+s.role+'. Branch: '+s.branch+'.','',
+    s.file+', conversation '+s.conversation+', node '+s.node+', part '+(s.part ?? 'unknown')+'. Speaker: '+s.role+'. Branch: '+s.branch+'. Source date (UTC, ISO 8601): '+utcDate(s.time)+'.','',
     quoteText(s.text),'');
   const markdown=lines.join('\n');
   // Recheck entire serialized artifacts, including all structural/metadata fields. If an

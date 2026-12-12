@@ -7,7 +7,7 @@ import {useRead} from "../../state/useRead";
 import {Dialog,Pagination} from "../common";
 
 type Slice = SourceText & {charOffset?:number,textLength?:number,nextCharOffset?:number|null};
-function SourceSlice({client,source,policy,removal,raw,onSpan}:{
+export function SourceSlice({client,source,policy,removal,raw,onSpan}:{
   client:AnalysisClient,source:Slice,policy:PrivacyPolicy,removal:boolean,raw:boolean,onSpan?:(span:ManualSpan)=>void
 }) {
   const [offset,setOffset]=useState(0);
@@ -17,7 +17,9 @@ function SourceSlice({client,source,policy,removal,raw,onSpan}:{
   const [category,setCategory]=useState(catalog[0].id);
   const [selection,setSelection]=useState([0,0]);
   const slice=record.value?.rows[0];
-  return <article><div className="source-meta"><span>{source.role}</span><span>{source.branch} branch</span><code>{source.id}</code></div>
+  const date=source.time===null?null:new Date(source.time*1000);
+  const utcDate=date&&Number.isFinite(date.getTime())?date.toISOString():"unknown";
+  return <article><div className="source-meta"><span>{source.role}</span><span>{source.branch} branch</span><span>Source date (UTC, ISO 8601): {utcDate}</span><code>{source.id}</code></div>
     {record.error&&<p role="alert">{record.error}</p>}
     {raw&&slice&&<><label className="field">Local original text<textarea readOnly value={slice.text} rows={5}
       onSelect={event=>setSelection([event.currentTarget.selectionStart,event.currentTarget.selectionEnd])}/></label>
