@@ -1,8 +1,59 @@
 import {test,expect} from 'vitest'
 import {AnalysisSession,transferChunks,page} from './session'
+import {Review} from './review'
 import {record,jsonFile} from '../../tests/core/fixtures/records'
-import {limits} from '../domain/types'
+import {limits,type SourceText} from '../domain/types'
+import {projectPrivacy} from '../privacy'
 const input=(text:string) => ({files:[jsonFile('conversations.json',[record(text)])]})
+test('rejects merging a task with an instruction from one conversation',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('We need to finish the migration.\n\nAlways use numbered steps.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const rows=(await s.run('items') as {rows:{id:string;category:string}[]}).rows
+  expect(rows.map(row=>row.category)).toEqual(['tasks','instructions'])
+  await expect(s.run('merge',{itemIds:rows.map(row=>row.id)})).rejects.toThrow(/same category/i)
+})
+test('rejects merging preferences from different conversations',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',{files:[jsonFile('conversations.json',[
+    record('I prefer concise replies.','first'),record('I prefer numbered replies.','second'),
+  ])]})
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const rows=(await s.run('items') as {rows:{id:string;category:string}[]}).rows
+  expect(rows.map(row=>row.category)).toEqual(['preferences','preferences'])
+  await expect(s.run('merge',{itemIds:rows.map(row=>row.id)})).rejects.toThrow(/one conversation/i)
+})
+test('rejects a merge when an item already contains sources from multiple conversations',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',{files:[jsonFile('conversations.json',[
+    record('I prefer concise replies.\n\nI prefer numbered replies.','first'),
+    record('I prefer concise replies.','second'),
+  ])]})
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const rows=(await s.run('items') as {rows:{id:string;sourceIds:string[]}[]}).rows
+  expect(rows).toHaveLength(2)
+  expect(rows[0].sourceIds).toHaveLength(2)
+  await expect(s.run('merge',{itemIds:rows.map(row=>row.id)})).rejects.toThrow(/one conversation/i)
+})
+test('rejects merging when an item source cannot be resolved',()=>{
+  const sources:SourceText[]=[
+    {id:'S1',text:'I prefer concise replies.',role:'user',branch:'active',conversation:'first',node:'one',part:0,parent:null,file:'fixture',time:null},
+    {id:'S2',text:'I prefer numbered replies.',role:'user',branch:'active',conversation:'first',node:'two',part:0,parent:null,file:'fixture',time:null},
+  ]
+  const review=new Review(projectPrivacy(sources,{},true))
+  review.items[0].sourceIds=['missing']
+  expect(()=>review.merge(review.items.map(item=>item.id))).toThrow(/resolved sources/i)
+})
+test('merges preferences from one conversation',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('I prefer concise replies.\n\nI prefer numbered replies.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const rows=(await s.run('items') as {rows:{id:string}[]}).rows
+  const result=await s.run('merge',{itemIds:rows.map(row=>row.id)}) as {item:{category:string;sourceIds:string[]}}
+  expect(result.item).toMatchObject({category:'preferences'})
+  expect(result.item.sourceIds).toHaveLength(1)
+  expect((await s.run('items') as {total:number}).total).toBe(1)
+})
 test('preserves and clears user-marked relationships without guessing',async()=>{
   const s=new AnalysisSession()
   await s.run('import',input('I prefer Python.\n\nI prefer Rust.'))

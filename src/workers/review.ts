@@ -86,6 +86,12 @@ export class Review {
     const entries=group as ExtractedItem[],first=entries[0]
     if(this.items.some(i=>i.relationship && (ids.includes(i.id)||ids.includes(i.relationship.targetId)))) throw new Error('Clear relationships involving these items before merging.')
     if(entries.some(i=>i.role!==first.role||i.branch!==first.branch)) throw new Error('Choose items with the same speaker role and branch label.')
+    if(entries.some(i=>i.category!==first.category)) throw new Error('Choose items in the same category.')
+    const sourceConversations=new Map(this.projection.sources.map(source=>[source.id,source.conversation] as const))
+    const conversations=new Set(entries.flatMap(item=>item.sourceIds.map(id=>sourceConversations.get(id))))
+    if(entries.some(item=>!item.sourceIds.length) || conversations.size!==1 || conversations.has(undefined) || conversations.has('')) {
+      throw new Error('Choose items from one conversation with resolved sources.')
+    }
     const text=this.projection.projectText(entries.map(i=>i.text).join('\n\n'))
     if(text.length>16000) throw new Error('The merged text exceeds 16,000 characters. Select fewer items.')
     this.projection.assertSafe(text)
