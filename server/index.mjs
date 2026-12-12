@@ -46,6 +46,8 @@ export function createApp({dist=fileURLToPath(new URL('../dist/',import.meta.url
   return createServer(async(req,res)=>{
     for(const [key,value] of Object.entries(headers))res.setHeader(key,value);
     try{
+      const listener=req.socket.server?.address();
+      if(!env.APP_ORIGIN && (!listener || typeof listener==='string' || !['127.0.0.1','::1'].includes(listener.address)))return sendJson(res,403,{error:'Local mode requires a loopback listener.'});
       const origin=acceptedOrigin(req.headers.host,req.socket.localPort,env.APP_ORIGIN);
       if (req.headers.origin) {
         try { if (new URL(req.headers.origin).host !== req.headers.host) return sendJson(res,403,{error:'Origin is not allowed.'}); } catch { return sendJson(res,403,{error:'Origin is not allowed.'}); }

@@ -59,6 +59,29 @@ it('fails closed for missing key, unverified caps, shared replicas, non-HTTPS re
     const gateway=createGateway({env:{...env(),...partial}});expect(gateway.status().available).toBe(false);gateway.close();
   }
 });
+it('disables remote inference without a nonblank access token before any provider call',async()=>{
+  for(const token of [undefined,'','   ']) {
+    let calls=0;
+    const gateway=createGateway({env:{...env(),APP_ORIGIN:'https://example.invalid',APP_ACCESS_TOKEN:token},fetchImpl:async()=>{calls++;throw Error('must not call')}});
+    expect(gateway.status().available).toBe(false);
+    await expect(gateway.handle({headers:{}},'/api/jev/classify')).rejects.toMatchObject({safeStatus:503});
+    expect(calls).toBe(0);
+    gateway.close();
+  }
+});
+it('rejects loopback-looking requests when the server listens on all interfaces',async()=>{
+  let calls=0;
+  const config={...env(),APP_ACCESS_TOKEN:''};
+  const gateway=createGateway({env:config,fetchImpl:async()=>{calls++;throw Error('must not call')}});
+  cleanup.push(()=>gateway.close());
+  const server=createApp({env:config,gateway});
+  await new Promise(r=>server.listen(0,'0.0.0.0',r));
+  cleanup.push(()=>new Promise(r=>{server.close(r);server.closeAllConnections()}));
+  const url='http://127.0.0.1:'+server.address().port;
+  const response=await fetch(url+'/api/jev/classify',{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:packet});
+  expect(response.status).toBe(403);
+  expect(calls).toBe(0);
+});
 it('discards echoed errors and malformed answers, retains unknown-use reservations and never retries',async()=>{
   for(const provider of [async()=>new Response('synthetic submitted content',{status:422}),async()=>Response.json({model,answers:{},usage:{input_tokens:1,output_tokens:1}})]){
     let n=0;const a=await start(env(),async(...args)=>{n++;return provider(...args)});
