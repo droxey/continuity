@@ -42,6 +42,16 @@ Local checks detect some common personal-data patterns. They do not find every k
 
 Jev classification is optional. The app previews the exact passage and asks for permission before sending it to the configured provider. A provider may charge for the request. Jev requires separate gateway configuration and is unavailable offline. The local review workflow works without it. Live Jev qualification and release evaluation remain incomplete.
 
+## CapRover setup
+
+The production server returns an error until access settings are configured. In the [CapRover dashboard](https://captain.dev.bots.ac), open the app's environment settings. Set `APP_ORIGIN` to the exact HTTPS app origin, then set `APP_BASIC_AUTH_USER` and `APP_BASIC_AUTH_PASSWORD`. The username cannot contain `:`. The password must be at least 16 characters. Keep these values in CapRover. Do not commit them or send them in chat.
+
+Route production traffic through CapRover's NGINX reverse proxy. It must forward `X-Forwarded-Proto: https`. The server rejects requests without that HTTPS header before the Basic Auth challenge.
+
+Jev stays unavailable until the server has `TYPESAFE_API_KEY`, `APP_ACCESS_TOKEN`, and `JEV_ENABLED=true`. Also verify the upstream spending cap, input bound, single-instance limit, and persistent ledger volume before setting `JEV_UPSTREAM_CAP_CONFIRMED=true`, `JEV_BOUND_CONFIRMED=true`, `JEV_SINGLE_INSTANCE=true`, and `JEV_DURABLE_VOLUME=true`. Configure finite `JEV_REQUESTS_24H`, `JEV_TOKENS_24H`, and `JEV_INPUT_BOUND` values with a persistent `JEV_LEDGER_PATH`. The app's local review does not require these settings.
+
+The evaluation route has a separate `JEV_EVALUATION_ENABLED=true` opt-in. Keep it off until the release rubric and evaluation data are approved. Enabling the route alone does not qualify a release.
+
 After an initial online load, the installed app shell and local review workflow can work offline. Imported files and review data are not intended for the offline cache.
 
 ## Run checks
