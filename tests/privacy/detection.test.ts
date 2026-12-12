@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '../../src/privacy/catalog';
-import { hasLikelySecret, scanPrivacy } from '../../src/privacy/detect';
+import { hasLikelySecret, localMatches, scanPrivacy } from '../../src/privacy/detect';
 import type { SourceText } from '../../src/domain/types';
 
 const source = (text: string): SourceText => ({
@@ -37,6 +37,15 @@ describe.each(patternCases)('$category local detector', ({category,positive,nega
   it.each(['quoted “%”', 'line\n%\nnext', '<%>', '|%|', '`%`','(%)','% and context','emoji 🪁 %','[%]',"'%'"])('resolves a contextual variant %s', template=>{
     expect(scanPrivacy([source(template.replace('%',positive(7)))]).some(f=>f.category===category&&f.value===positive(7))).toBe(true);
   });
+});
+
+it('does not extract a phone number embedded in a build identifier', () => {
+  const identifier='build+1 (415) 555-0160-qa';
+  expect([...localMatches(identifier)].filter(match => match.category==='PD-014')).toEqual([]);
+  const suffixedContact='Contact: (415) 555-0160-mobile';
+  expect([...localMatches(suffixedContact)].filter(match => match.category==='PD-014').map(match => match.value)).toEqual(['(415) 555-0160']);
+  const associated='Fictional person Demo User has contact phone (415) 555-0160.';
+  expect([...localMatches(associated)].filter(match => match.category==='PD-014').map(match => match.value)).toEqual(['(415) 555-0160']);
 });
 
 it('labels overlapping manual terms and only valid user-selected ranges', () => {
