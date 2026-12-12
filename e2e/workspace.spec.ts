@@ -1,5 +1,5 @@
 import {test, expect} from "@playwright/test";
-import {createHash} from "node:crypto";
+import {createHash, randomUUID} from "node:crypto";
 
 test("failed edits keep their draft available for correction and retry", async ({page})=>{
   await page.goto("/");
@@ -144,6 +144,68 @@ test("upload, confirm a privacy decision, review a source and download the appro
   const bytes = Buffer.concat(chunks).toString();
   expect(bytes).not.toContain("private@example.invalid");
   expect(JSON.parse(bytes)).toBeTruthy();
+});
+
+test("private upload text stays out of requests and cached shell responses", async ({page,context}) => {
+  const marker = `ac05-private-${randomUUID()}@example.invalid`;
+  const requests: {url: string; postData: string | null}[] = [];
+  context.on("request", request => requests.push({url: request.url(), postData: request.postData()}));
+  const payload = [{id:"privacy-cache",title:"Private cache check",current_node:"m1",mapping:{
+    root:{id:"root",parent:null,children:["m1"],message:null},
+    m1:{id:"m1",parent:"root",children:[],message:{id:"m1",author:{role:"user"},create_time:1700000000,content:{content_type:"text",parts:[`Send private notes to ${marker}.`]}}}
+  }}];
+
+  await page.goto("/");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>(resolve => navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), {once:true}));
+    }
+  });
+  await page.getByLabel("Choose export files").setInputFiles({
+    name:"conversations.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(payload))
+  });
+  await expect(page.getByRole("heading",{name:"Validate your export"})).toBeVisible();
+  await page.getByRole("checkbox",{name:/reviewed the validation/i}).check();
+  await page.getByRole("button",{name:"Review privacy"}).click();
+  await page.getByRole("button",{name:"Confirm privacy and extract"}).click();
+  await expect(page.getByRole("heading",{name:"Review extracted items"})).toBeVisible();
+  await page.getByRole("button",{name:"View evidence"}).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"Preview package"}).click();
+  await page.getByLabel("File format").selectOption("json");
+  await page.getByRole("checkbox",{name:/reviewed the package/i}).check();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button",{name:"Download package"}).click();
+  const chunks: Buffer[] = [];
+  for await (const chunk of (await (await pending).createReadStream())!) chunks.push(chunk);
+  const downloaded = Buffer.concat(chunks).toString();
+  expect(downloaded).toContain("Send private notes");
+  expect(downloaded).not.toContain(marker);
+
+  expect(requests.filter(request => request.url.includes(marker) || request.postData?.includes(marker))).toEqual([]);
+  const cacheEvidence = await page.evaluate(async privateMarker => {
+    const names = await caches.keys();
+    const leakedResponses: string[] = [];
+    let inspectedResponses = 0;
+    let hasShellIndex = false;
+    for (const name of names) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) {
+        const response = await cache.match(request);
+        if (!response) throw new Error(`Missing cached response for ${request.url}`);
+        inspectedResponses++;
+        if (name.startsWith("continuity-shell-v1-") && new URL(request.url).pathname === "/index.html") hasShellIndex = true;
+        if (new TextDecoder().decode(await response.arrayBuffer()).includes(privateMarker)) leakedResponses.push(request.url);
+      }
+    }
+    return {names, inspectedResponses, hasShellIndex, leakedResponses};
+  }, marker);
+  expect(cacheEvidence.names.some(name => name.startsWith("continuity-shell-v1-"))).toBe(true);
+  expect(cacheEvidence.hasShellIndex).toBe(true);
+  expect(cacheEvidence.inspectedResponses).toBeGreaterThan(0);
+  expect(cacheEvidence.leakedResponses).toEqual([]);
 });
 
 test("mobile layout keeps the import action keyboard accessible and fits its viewport", async ({page})=>{
