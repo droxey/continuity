@@ -167,7 +167,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
       const citations=[...new Set([...item.sourceIds,...item.evidenceIds])]
         .map(id=>`${id} (Source date (UTC, ISO 8601): ${utcDate(evidenceById.get(id)?.time ?? null)})`).join(', ');
       lines.push('### '+item.id+' ('+item.category+')','',
-        'Sources: '+citations+'. Speaker: '+item.role+'. Branch: '+item.branch+'.'+(item.edited?' Edited in review.':'')+(item.reviewed?' Reviewed by user.':' Awaiting review.')+(item.relationship?' User marked: '+item.relationship.kind+' '+item.relationship.targetId+'.':''),'',
+        'Sources: '+citations+'. Speaker: '+item.role+'. Branch: '+item.branch+'.'+(item.edited?' Edited in review.':'')+(item.reviewed?' Reviewed by user.':' Awaiting review.')+' Method: '+item.method+'.'+(item.decisionStatus?' Decision status: '+item.decisionStatus+'.':'')+(item.relationship?' User marked: '+item.relationship.kind+' '+item.relationship.targetId+'.':''),'',
         quoteText(item.text),'');
     }
   }

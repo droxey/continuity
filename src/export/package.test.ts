@@ -38,6 +38,21 @@ test('leaves unknown source time null in JSON and labels it unknown in Markdown'
   expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
 });
 
+test('includes review provenance in standalone and ZIP Markdown',async()=>{
+  const options={
+    sources:[source('edited',null)],
+    items:[{...item('edited'),method:'user edit',decisionStatus:'unconfirmed'}],
+    policy:{},removal:false,
+  } as const;
+  const markdown=await buildContinuityPackage({...options,format:'markdown'});
+  const zip=await buildContinuityPackage({...options,format:'zip'});
+  const markdownText=new TextDecoder().decode(markdown.bytes);
+  const zippedMarkdown=new TextDecoder().decode(unzipSync(zip.bytes)['continuity.md']);
+
+  expect(markdownText).toContain('Method: user edit. Decision status: unconfirmed.');
+  expect(zippedMarkdown).toBe(markdownText);
+});
+
 const protectedTerm='Moonlit Cartographer';
 const protectedText=`A fictional note names ${protectedTerm}.`;
 const protectedSource:SourceText={
