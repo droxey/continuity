@@ -46,10 +46,23 @@ it('performs a single server-templated synthetic call and returns authentic type
   expect(calls[0].url).toBe('https://api.typesafe.ai/v1/systemone');expect(calls[0].opts.redirect).toBe('error');
   expect(JSON.stringify(value)).not.toContain('synthetic-provider-test');
 });
-it('keeps evaluation unavailable until consent and evidence verification are implemented',async()=>{
+it('sends an explicitly enabled evaluation once and returns a typed receipt bound to both packets',async()=>{
   const body=JSON.stringify({purpose:'evaluate',model,policyFingerprint:'b'.repeat(64),rubricFingerprint:proposedRubricFingerprint,artifactFingerprint:'c'.repeat(64),datasetFingerprint:'d'.repeat(64),requirements:[{reference:'spec.md',content:'Import a valid export.'}],evidence:[{reference:'test.json',content:'Synthetic test passed.'}]});
-  let calls=0;const service=await start({...env(),JEV_EVALUATION_ENABLED:'true'},async(_url,opts)=>{calls++;return Response.json(syntheticResponse(JSON.parse(opts.body)));});
-  expect((await service.send(body,{},'evaluate')).status).toBe(501);
+  const calls=[];const service=await start({...env(),JEV_EVALUATION_ENABLED:'true'},async(url,opts)=>{calls.push({url,opts});return Response.json(syntheticResponse(JSON.parse(opts.body)),{headers:{'x-typesafe-request-id':'evaluation-test-1'}});});
+  const response=await service.send(body,{},'evaluate');const value=await response.json();
+  expect(response.status).toBe(200);expect(calls).toHaveLength(1);
+  expect(calls[0].url).toBe('https://api.typesafe.ai/v1/systemone');expect(calls[0].opts.redirect).toBe('error');
+  expect(value).toMatchObject({purpose:'evaluate',requestId:'evaluation-test-1',packetFingerprint:hash(body),artifactFingerprint:'c'.repeat(64),datasetFingerprint:'d'.repeat(64)});
+  expect(value.providerFingerprint).toBe(hash(calls[0].opts.body));
+  expect(value.proposedAssessment.dimensions.functional_completeness).toMatchObject({normalizedScore:1,highestLevelMostProbable:true,meetsDimensionTarget:true});
+  expect(value.proposedAssessment.evidenceSufficiency).toBe(.94);
+  expect(value).not.toHaveProperty('qualified');
+});
+it('keeps provider evaluation unavailable unless its separate runtime flag is enabled',async()=>{
+  const body=JSON.stringify({purpose:'evaluate',model,policyFingerprint:'b'.repeat(64),rubricFingerprint:proposedRubricFingerprint,artifactFingerprint:'c'.repeat(64),datasetFingerprint:'d'.repeat(64),requirements:[{reference:'spec.md',content:'Import a valid export.'}],evidence:[{reference:'test.json',content:'Synthetic test passed.'}]});
+  let calls=0;const service=await start(env(),async()=>{calls++;return Response.json({});});
+  const response=await service.send(body,{},'evaluate');
+  expect(response.status).toBe(503);expect(await response.json()).toMatchObject({error:'Jev evaluation is not enabled.'});
   expect(calls).toBe(0);
 });
 it('denies wrong auth, nonmatching host and origin, extra keys, oversized bodies and secret-like text before spending',async()=>{

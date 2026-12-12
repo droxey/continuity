@@ -1,4 +1,4 @@
-import {classification, digest, model, receipt} from './contract.mjs';
+import {classification, digest, evaluationReceipt, evaluationRequest, model, receipt} from './contract.mjs';
 import {openLedger} from './ledger.mjs';
 import {invalid, upstream} from './errors.mjs';
 
@@ -24,16 +24,32 @@ export function createGateway({env = process.env, fetchImpl = fetch} = {}) {
   const handle = async (req, route) => {
     if (!ledger) { const e = new Error('Jev is not configured.'); e.safeStatus = 503; e.safeMessage = 'Jev is not configured. Local review remains available.'; throw e; }
     if (env.APP_ACCESS_TOKEN && req.headers.authorization !== `Bearer ${env.APP_ACCESS_TOKEN}`) { const e = new Error('Gateway access is required.'); e.safeStatus = 401; e.safeMessage = e.message; throw e; }
-    if (route !== '/api/jev/classify') { const e = new Error('Evaluation is not available.'); e.safeStatus = 501; e.safeMessage = e.message; throw e; }
+    const evaluating=route==='/api/jev/evaluate';
+    if (route !== '/api/jev/classify' && !evaluating) { const e = new Error('The route is not available.'); e.safeStatus = 404; e.safeMessage = e.message; throw e; }
+    if (evaluating && env.JEV_EVALUATION_ENABLED !== 'true') { const e = new Error('Jev evaluation is not enabled.'); e.safeStatus = 503; e.safeMessage = e.message; throw e; }
     const raw = await readBody(req, 64 * 1024);
-    let packet; try { packet = JSON.parse(raw); } catch { throw invalid(); }
-    const providerPacket = classification(packet);
-    const packetFingerprint = digest(raw);
+    let providerBody, providerQuestions, packetFingerprint;
+    if (evaluating) {
+      const prepared=evaluationRequest(raw);
+      providerBody=prepared.providerBody;
+      providerQuestions=prepared.request.questions;
+      packetFingerprint=prepared.packetFingerprint;
+    } else {
+      let packet; try { packet = JSON.parse(raw); } catch { throw invalid(); }
+      const providerPacket = classification(packet);
+      providerQuestions=providerPacket.questions;
+      providerBody=JSON.stringify({model,state:providerPacket.state,questions:providerPacket.questions});
+      packetFingerprint = digest(raw);
+    }
     const reservation = ledger.reserve('gateway', packetFingerprint);
     try {
-      const response = await fetchImpl('https://api.typesafe.ai/v1/systemone', {method:'POST', redirect:'error', headers:{Authorization:`Bearer ${env.TYPESAFE_API_KEY}`,'Content-Type':'application/json'}, body:JSON.stringify({model, state:providerPacket.state, questions:providerPacket.questions}), signal:AbortSignal.timeout(30000)});
+      const response = await fetchImpl('https://api.typesafe.ai/v1/systemone', {method:'POST', redirect:'error', headers:{Authorization:`Bearer ${env.TYPESAFE_API_KEY}`,'Content-Type':'application/json'}, body:providerBody, signal:AbortSignal.timeout(30000)});
       if (!response.ok) throw upstream();
-      const value = receipt(await response.json(), providerPacket.questions, response.headers.get('x-typesafe-request-id'), packetFingerprint);
+      const data=await response.json();
+      const requestId=response.headers.get('x-typesafe-request-id');
+      const value=evaluating
+        ? evaluationReceipt(data,raw,requestId)
+        : receipt(data,providerQuestions,requestId,packetFingerprint);
       ledger.settle(reservation, value.usage.input_tokens, value.usage.output_tokens);
       return value;
     } catch (error) {
