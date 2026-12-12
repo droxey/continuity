@@ -1,0 +1,53 @@
+// Structural subset of the public sample named in README.md. All content and IDs are synthetic.
+export const publishedExportRecord = {
+  title: 'Example conversation',
+  create_time: 1700000000.25,
+  update_time: 1700000001.5,
+  mapping: {
+    root: {
+      id: 'root',
+      message: null,
+      parent: null,
+      children: ['user-node'],
+    },
+    'user-node': {
+      id: 'user-node',
+      message: {
+        id: 'user-node',
+        author: { role: 'user', name: null, metadata: {} },
+        create_time: 1700000000.25,
+        content: { content_type: 'text', parts: ['Example user prompt.'] },
+        status: 'finished_successfully',
+        end_turn: null,
+        weight: 1,
+        metadata: {},
+        recipient: 'all',
+        channel: null,
+      },
+      parent: 'root',
+      children: ['assistant-node'],
+    },
+    'assistant-node': {
+      id: 'assistant-node',
+      message: {
+        id: 'assistant-node',
+        author: { role: 'assistant', name: null, metadata: {} },
+        create_time: 1700000001.5,
+        content: { content_type: 'text', parts: ['Example assistant reply.'] },
+        status: 'finished_successfully',
+        end_turn: true,
+        weight: 1,
+        metadata: { model_slug: 'gpt-4o' },
+        recipient: 'all',
+        channel: null,
+      },
+      parent: 'user-node',
+      children: [],
+    },
+  },
+  moderation_results: [],
+  current_node: 'assistant-node',
+  plugin_ids: null,
+  conversation_id: 'example-conversation',
+  id: 'example-record',
+}

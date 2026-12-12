@@ -3,6 +3,43 @@ import { strToU8,zipSync } from 'fflate'
 import { readExport } from './import'
 import { limits } from '../domain/types'
 import { record,jsonFile } from '../../tests/core/fixtures/records'
+import { publishedExportRecord } from '../../tests/core/fixtures/published-export'
+
+test('reads a redacted published-export record from direct JSON and ZIP', async () => {
+  const payload = [publishedExportRecord]
+  const direct = await readExport([jsonFile('conversations.json', payload)])
+  expect(direct.records).toEqual([{ value: publishedExportRecord, file: 'conversations.json', index: 0 }])
+  expect(direct.records[0].value).toMatchObject({
+    mapping: {
+      root: { message: null, parent: null, children: ['user-node'] },
+      'user-node': { message: { author: { role: 'user' }, content: { content_type: 'text', parts: ['Example user prompt.'] } } },
+      'assistant-node': { message: { author: { role: 'assistant' }, metadata: { model_slug: 'gpt-4o' } }, children: [] },
+    },
+    current_node: 'assistant-node',
+  })
+
+  const archive = zipSync({
+    'export/conversations.json': strToU8(JSON.stringify(payload)),
+    'export/user.json': strToU8('{}'),
+  })
+  const zipped = await readExport([new File([new Uint8Array(archive)], 'export.zip')])
+  expect(zipped.records).toEqual([{ value: publishedExportRecord, file: 'export/conversations.json', index: 0 }])
+  expect(zipped.files).toEqual([
+    expect.objectContaining({ name: 'export/conversations.json', selected: true, records: 1 }),
+    expect.objectContaining({ name: 'export/user.json', selected: false }),
+  ])
+})
+
+test('accepts numeric shard names for the same redacted record without asserting shard schema', async () => {
+  const payload = JSON.stringify([publishedExportRecord])
+  const direct = await readExport([new File([payload], 'conversations-000.json')])
+  expect(direct.records).toEqual([{ value: publishedExportRecord, file: 'conversations-000.json', index: 0 }])
+
+  const archive = zipSync({ 'export/conversations-001.json': strToU8(payload) })
+  const zipped = await readExport([new File([new Uint8Array(archive)], 'shard.zip')])
+  expect(zipped.records).toEqual([{ value: publishedExportRecord, file: 'export/conversations-001.json', index: 0 }])
+  expect(zipped.issues.map(issue => issue.code)).toContain('shard-gap')
+})
 
 test('reads every numeric shard, inventories ancillary files, and reports scope gaps', async () => {
   const zip = zipSync({
