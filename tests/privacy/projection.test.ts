@@ -22,6 +22,18 @@ it('honors specific and category keep decisions across source and edited copies,
   expect(projectPrivacy(raw,{categories:{'PD-013':{action:'keep'}}},true).sources[0].text).toBe(raw[0].text);
   const off=projectPrivacy(raw,{},false); expect(off.projectText(raw[0].text)).toBe(raw[0].text);
 });
+it('uses stronger protection for a kept local finding and a removed manual span on the same range', () => {
+  const email='overlap@example.invalid';
+  const raw=[source('A',email)];
+  const local=scanPrivacy(raw).find(f=>f.origin==='local' && f.value===email)!;
+  const policy:PrivacyPolicy={
+    overrides:{[local.id]:{action:'keep'}},
+    spans:[{sourceId:'A',start:0,end:email.length,category:'PD-013',decision:remove}],
+  };
+  const view=projectPrivacy(raw,policy,true);
+  expect(view.sources[0].text).toBe('[removed]');
+  expect(view.projectText(`Copy: ${email}`)).toBe('Copy: [removed]');
+});
 it('uses stable stand-ins during each reviewed session and rescans replacement text', () => {
   const raw=[source('A','one@example.invalid and two@example.invalid plus One@example.invalid')];
   const view=projectPrivacy(raw,{categories:{'PD-013':{action:'pseudonym'}}},true);

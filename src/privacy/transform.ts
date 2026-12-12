@@ -42,7 +42,8 @@ export function projectPrivacy(sources: readonly SourceText[], policy: PrivacyPo
       const f=findings[i++];
       const explicit = Object.hasOwn(policy.overrides ?? {}, f.id);
       const rule={category:f.category, decision:decisionFor(f,policy), priority:explicit ? 3 : f.origin==='manual' ? 2 : 1};
-      if (!chosen || rule.priority > chosen.priority || (rule.priority === chosen.priority && strongest(chosen,rule)))
+      if (!chosen || strongest(chosen,rule) ||
+          (protection[rule.decision.action] === protection[chosen.decision.action] && rule.priority > chosen.priority))
         chosen=rule;
     } while (i<findings.length && findings[i].sourceId===first.sourceId && findings[i].start===first.start && findings[i].end===first.end);
     occurred.add(fold(first.value));
