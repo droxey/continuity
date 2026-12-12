@@ -62,8 +62,8 @@ export default function App() {
     const revision=++generation.current;
     setBusy(label);setError("");setStatus("");
     const assertCurrent=()=>{if(revision!==generation.current)throw new Error("Operation cancelled.");};
-    try {await work(assertCurrent);}
-    catch(e){if(revision===generation.current)setError(e instanceof Error?e.message:"This operation could not finish.");}
+    try {await work(assertCurrent);return null;}
+    catch(e){const message=e instanceof Error?e.message:"This operation could not finish.";if(revision===generation.current)setError(message);return message;}
     finally {if(revision===generation.current)setBusy("");}
   }
   function intake(files?:File[]) {
@@ -89,7 +89,7 @@ export default function App() {
     });
   }
   function modify(op:string,fields:Record<string,unknown>) {
-    void run("Updating review…",async current=>{await client.call(op,fields);current();setPreviewed(false);
+    return run("Updating review…",async current=>{await client.call(op,fields);current();setPreviewed(false);
       setReceipts(list=>Object.fromEntries(Object.entries(list).filter(([id])=>id!==fields.itemId&&!(fields.itemIds as string[]|undefined)?.includes(id))));
       setVersion(v=>v+1);setStatus("Review updated.");});
   }

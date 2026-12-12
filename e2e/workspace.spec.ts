@@ -1,6 +1,27 @@
 import {test, expect} from "@playwright/test";
 import {createHash} from "node:crypto";
 
+test("failed edits keep their draft available for correction and retry", async ({page})=>{
+  await page.goto("/");
+  await page.getByRole("button",{name:"Open sample export"}).click();
+  await page.getByRole("checkbox",{name:/reviewed the validation/i}).check();
+  await page.getByRole("button",{name:"Review privacy"}).click();
+  await page.getByRole("button",{name:"Confirm privacy and extract"}).click();
+  await page.getByRole("button",{name:"Edit",exact:true}).first().click();
+  const dialog=page.getByRole("dialog",{name:"Edit extracted item"});
+  const text=dialog.getByLabel("Item text");
+  const draft="x".repeat(16001);
+  await text.fill(draft);
+  await dialog.getByRole("button",{name:"Save edits"}).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(text).toHaveValue(draft);
+  await text.fill("A corrected edit.");
+  await dialog.getByRole("button",{name:"Save edits"}).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("A corrected edit.")).toBeVisible();
+});
+
 test.describe("Jev interaction with a synthetic gateway",()=>{
 test.use({serviceWorkers:"block"});
 test("a Jev receipt preserves a manual selection and requires an explicit choice", async ({page}) => {

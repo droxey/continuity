@@ -7,17 +7,26 @@ import {UnclassifiedRow} from "./Unclassified";
 import {JevDialog,useGateway} from "./Jev";
 import {Method,type JevReceipt} from "./Method";
 
-function EditDialog({item,onClose,onSave}:{item:ExtractedItem,onClose:()=>void,onSave:(text:string,category:Category)=>void}) {
+function EditDialog({item,onClose,onSave}:{item:ExtractedItem,onClose:()=>void,onSave:(text:string,category:Category)=>Promise<string|null>}) {
   const [text,setText]=useState(item.text);
   const [category,setCategory]=useState(item.category);
+  const [error,setError]=useState("");
+  const [saving,setSaving]=useState(false);
+  async function save() {
+    setSaving(true);setError("");
+    try {const failure=await onSave(text.trim(),category);if(failure)setError(failure);else onClose();}
+    catch(e){setError(e instanceof Error?e.message:"The edit could not be saved.");}
+    finally {setSaving(false);}
+  }
   return <Dialog title="Edit extracted item" onClose={onClose}><label className="field">Category<select value={category} onChange={e=>setCategory(e.target.value as Category)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
     <label className="field">Item text<textarea rows={6} value={text} onChange={e=>setText(e.target.value)}/></label>
     <p className="subtle">Edited text is marked as user-derived. Your source evidence stays available.</p>
-    <button className="primary" disabled={!text.trim()} onClick={()=>onSave(text.trim(),category)}>Save edits</button></Dialog>;
+    {error&&<p role="alert" className="error">{error}</p>}
+    <button className="primary" disabled={!text.trim()||saving} onClick={save}>Save edits</button></Dialog>;
 }
 
 export function Extraction({client,version,removal,onEdit,onMerge,onClassify,onEvidence,onPreview,online,receipts,onReceipt}:{
-  client:AnalysisClient,version:number,removal:boolean,onEdit:(id:string,patch:Partial<ExtractedItem>)=>void,onMerge:(ids:string[])=>void,onClassify:(id:string,c:Category)=>void,onEvidence:(ids:string[],itemId?:string)=>void,onPreview:()=>void,online:boolean,
+  client:AnalysisClient,version:number,removal:boolean,onEdit:(id:string,patch:Partial<ExtractedItem>)=>Promise<string|null>,onMerge:(ids:string[])=>void,onClassify:(id:string,c:Category)=>void,onEvidence:(ids:string[],itemId?:string)=>void,onPreview:()=>void,online:boolean,
   receipts:Record<string,JevReceipt>,onReceipt:(id:string,r:JevReceipt)=>void
 }) {
   const [category,setCategory]=useState("");
@@ -54,7 +63,7 @@ export function Extraction({client,version,removal,onEdit,onMerge,onClassify,onE
         </li>)}</ul><Pagination offset={offset} count={page.value.rows.length} total={page.value.total} next={page.value.nextOffset} onChange={n=>{setOffset(n);setChosen([]);}}/></>}
     </section>
     <div className="gate"><p>Preview the package using the current review decisions.</p><button className="primary" onClick={onPreview}>Preview package <Arrow/></button></div>
-    {editing&&<EditDialog item={editing} onClose={()=>setEditing(null)} onSave={(text,category)=>{onEdit(editing.id,{text,category});setEditing(null);}}/>}
+    {editing&&<EditDialog item={editing} onClose={()=>setEditing(null)} onSave={(text,category)=>onEdit(editing.id,{text,category})}/>}
     {jev&&<JevDialog key={jev+":"+version} client={client} itemId={jev} gateway={gateway} onClose={()=>setJev("")} onReceipt={r=>{onReceipt(jev,r);setJev("");}}/>}
   </>;
 }
