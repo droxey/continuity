@@ -29,7 +29,7 @@ export function createGateway({env = process.env, fetchImpl = fetch} = {}) {
     let packet; try { packet = JSON.parse(raw); } catch { throw invalid(); }
     const providerPacket = classification(packet);
     const packetFingerprint = digest(raw);
-    const reservation = ledger.reserve(String(req.headers['x-continuity-client'] || 'local'), packetFingerprint);
+    const reservation = ledger.reserve('gateway', packetFingerprint);
     try {
       const response = await fetchImpl('https://api.typesafe.ai/v1/systemone', {method:'POST', redirect:'error', headers:{Authorization:`Bearer ${env.TYPESAFE_API_KEY}`,'Content-Type':'application/json'}, body:JSON.stringify({model, state:providerPacket.state, questions:providerPacket.questions}), signal:AbortSignal.timeout(30000)});
       if (!response.ok) throw upstream();

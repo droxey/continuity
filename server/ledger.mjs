@@ -7,6 +7,7 @@ const require=createRequire(import.meta.url);
 const paused=()=>new SafeError(503,'Provider usage is unresolved. Reconcile the private ledger before another request.');
 
 export function openLedger({path,requests,tokens,bound,clock=Date.now}){
+  if(![requests,tokens,bound].every(value=>Number.isSafeInteger(value)&&value>0))throw new Error('Budget limits must be positive safe integers.');
   if(!isAbsolute(path))throw new Error('Choose an absolute private SQLite ledger path.');
   const parent=realpathSync(dirname(path));
   if((lstatSync(parent).mode & 0o077)!==0)throw new Error('The ledger directory must be private to the current user.');
@@ -38,10 +39,10 @@ export function openLedger({path,requests,tokens,bound,clock=Date.now}){
       if(db.prepare("SELECT 1 FROM calls WHERE state='pending' AND packet=? LIMIT 1").get(packet))
         throw new SafeError(409,'This packet already has a request in progress.');
       const inFlight=db.prepare("SELECT COUNT(*) AS n FROM calls WHERE state='pending'").get().n;
-      const minute=db.prepare('SELECT COUNT(*) AS n FROM calls WHERE client=? AND started>?').get(client,now-60000).n;
+      const minute=db.prepare('SELECT COUNT(*) AS n FROM calls WHERE started>?').get(now-60000).n;
       if(inFlight>=2 || minute>=10)throw new SafeError(429,'The gateway concurrency or per-minute limit has been reached.');
       const window=db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(tokens),0) AS total FROM calls WHERE started>?').get(now-86_400_000);
-      if(window.n>=requests || window.total+bound>tokens)throw new SafeError(429,'The rolling 24-hour request or token budget is exhausted.');
+      if(window.n>=requests || window.total>tokens-bound)throw new SafeError(429,'The rolling 24-hour request or token budget is exhausted.');
       const id=randomUUID();
       db.prepare("INSERT INTO calls(id,client,packet,started,tokens,state) VALUES(?,?,?,?,?,'pending')").run(id,client,packet,now,bound);
       db.exec('COMMIT');return id;

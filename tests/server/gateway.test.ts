@@ -66,6 +66,20 @@ it('fails closed for missing key, unverified caps, shared replicas, non-HTTPS re
     const gateway=createGateway({env:{...env(),...partial}});expect(gateway.status().available).toBe(false);gateway.close();
   }
 });
+it('fails closed for invalid budget limits',()=>{
+  for(const key of ['JEV_REQUESTS_24H','JEV_TOKENS_24H','JEV_INPUT_BOUND']) for(const value of ['', '0', '-1', '1.5', 'Infinity', 'NaN', '9007199254740992']) {
+    const gateway=createGateway({env:{...env(),[key]:value}});
+    expect(gateway.status().available, `${key}=${value}`).toBe(false);
+    gateway.close();
+  }
+});
+it('enforces the minute cap across caller-supplied client identifiers',async()=>{
+  let calls=0;
+  const a=await start(env(),async(_url,opts)=>{calls++;return Response.json(syntheticResponse(JSON.parse(opts.body)));});
+  for(let i=0;i<10;i++) expect((await a.send(JSON.stringify({...JSON.parse(packet),candidate:{id:`I${i+1}`,role:'user',text:'Prefer a concise answer.'}}),{'x-continuity-client':`client-${i}`})).status).toBe(200);
+  expect((await a.send(packet,{'x-continuity-client':'another-client'})).status).toBe(429);
+  expect(calls).toBe(10);
+});
 it('disables remote inference without a nonblank access token before any provider call',async()=>{
   for(const token of [undefined,'','   ']) {
     let calls=0;
@@ -101,15 +115,17 @@ it('halts further calls when a returned receipt has unknown token usage',async()
   expect((await a.send()).status).toBe(200);expect((await a.send()).status).toBe(503);
 });
 it('enforces aggregate budgets across clients, restarts, duplicate packets, concurrency, minute caps and crash recovery',()=>{
-  const options={path:env().JEV_LEDGER_PATH,requests:12,tokens:65536*3,bound:65536,clock:()=>1000};
+  let now=1000;
+  const options={path:env().JEV_LEDGER_PATH,requests:12,tokens:65536*3,bound:65536,clock:()=>now};
   const ledger=openLedger(options);
   expect(()=>openLedger(options)).toThrow();
   const a=ledger.reserve('user1',hash('1'));expect(()=>ledger.reserve('user2',hash('1'))).toThrow();
   const b=ledger.reserve('user2',hash('2'));expect(()=>ledger.reserve('user3',hash('3'))).toThrow();
   ledger.settle(a,1,1);ledger.settle(b,1,1);
-  for(let i=0;i<9;i++){const r=ledger.reserve('user1',hash('a'+i));ledger.settle(r,1,1);}
+  for(let i=0;i<8;i++){const r=ledger.reserve('user1',hash('a'+i));ledger.settle(r,1,1);}
   expect(()=>ledger.reserve('user1',hash('too many'))).toThrow();
-  const last=ledger.reserve('user3',hash('last'));ledger.settle(last,1,1);
+  now+=60001;
+  for(let i=0;i<2;i++){const last=ledger.reserve('user3',hash('last'+i));ledger.settle(last,1,1);}
   expect(()=>ledger.reserve('user4',hash('over daily'))).toThrow();ledger.close();
   const reopened=openLedger(options);expect(()=>reopened.reserve('user4',hash('over daily'))).toThrow();reopened.close();
   const crash={...options,path:env().JEV_LEDGER_PATH};const first=openLedger(crash);first.reserve('user4',hash('pending'));first.close();
