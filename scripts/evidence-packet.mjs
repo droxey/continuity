@@ -2,6 +2,7 @@ import {constants} from 'node:fs';
 import {open} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createManifest,verifyManifest} from './evidence-manifest.mjs';
+import {createCanonicalManifest} from './canonical-manifest.mjs';
 import {digest,evaluation,model,proposedRubricFingerprint} from '../server/contract.mjs';
 
 const limitations='File hashes and packet content are compared to selected local bytes. This does not verify evidence origin, accuracy, completeness, independence, execution, relevance, or release readiness. Concurrent filesystem changes are not ruled out.';
@@ -20,16 +21,19 @@ async function textRecord(root,file) {
 }
 
 export async function assembleEvaluation(root,selection) {
-  if(!selection||Object.keys(selection).sort().join(',')!=='artifact,dataset,evidence,policy,requirements'||!Array.isArray(selection.requirements)||!Array.isArray(selection.evidence)||!selection.requirements.length||!selection.evidence.length) throw Error('Invalid evidence selection.');
-  const paths=[selection.artifact,selection.dataset,selection.policy,...selection.requirements,...selection.evidence];
+  if(!selection||Object.keys(selection).sort().join(',')!=='artifact,dataset,evidence,policy,requirements'||!Array.isArray(selection.artifact)||!selection.artifact.length||!Array.isArray(selection.dataset)||!selection.dataset.length||!Array.isArray(selection.requirements)||!Array.isArray(selection.evidence)||!selection.requirements.length||!selection.evidence.length) throw Error('Invalid evidence selection.');
+  const paths=[...selection.artifact,...selection.dataset,selection.policy,...selection.requirements,...selection.evidence];
   const manifest=await createManifest(root,paths);
+  const artifactManifest=await createCanonicalManifest(root,selection.artifact);
+  const datasetManifest=await createCanonicalManifest(root,selection.dataset);
   const byPath=new Map(manifest.files.map(file=>[file.path,file]));
+  if([...artifactManifest.files,...datasetManifest.files].some(file=>JSON.stringify(file)!==JSON.stringify(byPath.get(file.path)))) throw Error('Evidence changed during assembly.');
   const requirements=[];for(const path of selection.requirements) requirements.push(await textRecord(root,byPath.get(path)));
   const evidence=[];for(const path of selection.evidence) evidence.push(await textRecord(root,byPath.get(path)));
-  const packet={purpose:'evaluate',model,policyFingerprint:byPath.get(selection.policy).sha256,rubricFingerprint:proposedRubricFingerprint,artifactFingerprint:byPath.get(selection.artifact).sha256,datasetFingerprint:byPath.get(selection.dataset).sha256,requirements,evidence};
+  const packet={purpose:'evaluate',model,policyFingerprint:byPath.get(selection.policy).sha256,rubricFingerprint:proposedRubricFingerprint,artifactFingerprint:artifactManifest.digest,datasetFingerprint:datasetManifest.digest,requirements,evidence};
   evaluation(packet);
   if(!(await verifyManifest(root,manifest)).matches) throw Error('Evidence changed during assembly.');
-  return {selection,manifest,packet,packetFingerprint:digest(JSON.stringify(packet)),limitations};
+  return {selection,manifest,artifactManifest,datasetManifest,packet,packetFingerprint:digest(JSON.stringify(packet)),limitations};
 }
 
 export async function verifyEvaluation(root,result) {
