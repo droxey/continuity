@@ -7,6 +7,7 @@ import {request as httpRequest} from 'node:http';
 import {createApp} from '../../server/index.mjs';
 import {createGateway} from '../../server/gateway.mjs';
 import {openLedger} from '../../server/ledger.mjs';
+import {proposedRubricFingerprint} from '../../server/contract.mjs';
 
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 const model='jev-1.14.0';
@@ -44,6 +45,12 @@ it('performs a single server-templated synthetic call and returns authentic type
   expect(value.usage.input_tokens).toBe(123);expect(calls).toHaveLength(1);
   expect(calls[0].url).toBe('https://api.typesafe.ai/v1/systemone');expect(calls[0].opts.redirect).toBe('error');
   expect(JSON.stringify(value)).not.toContain('synthetic-provider-test');
+});
+it('keeps evaluation unavailable until consent and evidence verification are implemented',async()=>{
+  const body=JSON.stringify({purpose:'evaluate',model,policyFingerprint:'b'.repeat(64),rubricFingerprint:proposedRubricFingerprint,artifactFingerprint:'c'.repeat(64),datasetFingerprint:'d'.repeat(64),requirements:[{reference:'spec.md',content:'Import a valid export.'}],evidence:[{reference:'test.json',content:'Synthetic test passed.'}]});
+  let calls=0;const service=await start({...env(),JEV_EVALUATION_ENABLED:'true'},async(_url,opts)=>{calls++;return Response.json(syntheticResponse(JSON.parse(opts.body)));});
+  expect((await service.send(body,{},'evaluate')).status).toBe(501);
+  expect(calls).toBe(0);
 });
 it('denies wrong auth, nonmatching host and origin, extra keys, oversized bodies and secret-like text before spending',async()=>{
   let n=0;const a=await start(env(),async()=>{n++;throw Error('must not call')});
