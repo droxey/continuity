@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { strToU8,zipSync } from 'fflate'
 import { readExport } from './import'
 import { limits } from '../domain/types'
@@ -65,6 +65,36 @@ test('bounds structural complexity, string length, decoded bytes and input size'
     await expect(readExport([f], {...limits,...opts})).rejects.toThrow(/limit/i)
   }
 })
+test('rejects ZIP deflate output beyond a false declared size and JSON byte cap', async () => {
+  const payload = strToU8(JSON.stringify([{ text: 'x'.repeat(256) }]))
+  const archive = zipSync({ 'conversations.json': payload }, { level: 6 })
+  const cap = 64
+  const file = (bytes: Uint8Array) => new File([new Uint8Array(bytes)], 'export.zip')
+
+  const original = new DataView(archive.buffer, archive.byteOffset, archive.byteLength)
+  const central = original.getUint32(archive.length - 22 + 16, true)
+  expect(original.getUint32(0, true)).toBe(0x04034b50)
+  expect(original.getUint32(central, true)).toBe(0x02014b50)
+  expect(original.getUint16(8, true)).toBe(8)
+  expect(payload.length).toBeGreaterThan(cap)
+  expect(original.getUint32(22, true)).toBe(payload.length)
+  expect(original.getUint32(central + 24, true)).toBe(payload.length)
+
+  const atLimit = await readExport([file(archive)], { ...limits, jsonBytes: payload.length })
+  expect(atLimit.records).toHaveLength(1)
+  await expect(readExport([file(archive)], { ...limits, jsonBytes: payload.length - 1 }))
+    .rejects.toThrow(/limit/i)
+
+  const lied = new Uint8Array(archive)
+  const headers = new DataView(lied.buffer, lied.byteOffset, lied.byteLength)
+  headers.setUint32(22, 2, true)
+  headers.setUint32(central + 24, 2, true)
+  const progress = vi.fn()
+  await expect(readExport([file(lied)], { ...limits, jsonBytes: cap }, progress))
+    .rejects.toThrow(/declared size|byte limit/i)
+  expect(progress).not.toHaveBeenCalled()
+})
+
 test('rejects invalid providers of bytes and ambiguous object keys', async () => {
   for (const text of ['[{"a":1,"a":2}]', '{}','[{"x":]', '', '[1,]']) {
     await expect(readExport([new File([text],'conversations.json')])).rejects.toThrow()
