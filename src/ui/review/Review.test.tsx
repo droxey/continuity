@@ -12,3 +12,10 @@ test("manual classification is an explicit action and preserves the source",asyn
   const html=renderToStaticMarkup(<Row item={{id:"unit-2",text:"Remember the cadence.",role:"user",branch:"active",sourceIds:["s2"]}} onClassify={()=>{}} onEvidence={()=>{}} onJev={()=>{}} jev={false}/>);
   expect(html).toContain("Classify item");expect(html).toContain("View evidence");
 });
+test("a Jev suggestion can be applied explicitly without replacing a manual selection",async()=>{
+  const {UnclassifiedRow}=await import("./Unclassified");
+  const html=renderToStaticMarkup(<UnclassifiedRow item={{id:"unit-2",text:"Remember the cadence.",role:"user",branch:"active",sourceIds:["s2"]}} onClassify={()=>{}} onEvidence={()=>{}} onJev={()=>{}} jev={true} receipt={{answers:{category:{choice:"knowledge"}}}}/>);
+  expect(html).toContain("Use Jev suggestion");
+  expect(html).toContain('disabled=""');
+  expect(html).not.toContain('<option selected="">knowledge</option>');
+});
