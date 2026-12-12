@@ -9,13 +9,19 @@ test("manual classification is an explicit action and preserves the source",asyn
   const {UnclassifiedRow}=await import("./Unclassified").catch(()=>({UnclassifiedRow:null}));
   expect(UnclassifiedRow,"unclassified review control").toBeTruthy();
   const Row=UnclassifiedRow!;
-  const html=renderToStaticMarkup(<Row item={{id:"unit-2",text:"Remember the cadence.",role:"user",branch:"active",sourceIds:["s2"]}} onClassify={()=>{}} onEvidence={()=>{}} onJev={()=>{}} jev={false}/>);
+  const html=renderToStaticMarkup(<Row item={{id:"unit-2",text:"Remember the cadence.",role:"user",branch:"active",sourceIds:["s2"]}} category="" onCategoryChange={()=>{}} onClassify={()=>{}} onEvidence={()=>{}} onJev={()=>{}} jev={false}/>);
   expect(html).toContain("Classify item");expect(html).toContain("View evidence");
 });
-test("a Jev suggestion can be applied explicitly without replacing a manual selection",async()=>{
+test("Jev fit is shown without treating choice confidence as proof of a category",async()=>{
   const {UnclassifiedRow}=await import("./Unclassified");
-  const html=renderToStaticMarkup(<UnclassifiedRow item={{id:"unit-2",text:"Remember the cadence.",role:"user",branch:"active",sourceIds:["s2"]}} onClassify={()=>{}} onEvidence={()=>{}} onJev={()=>{}} jev={true} receipt={{answers:{category:{choice:"knowledge"}}}}/>);
-  expect(html).toContain("Use Jev suggestion");
-  expect(html).toContain('disabled=""');
-  expect(html).not.toContain('<option selected="">knowledge</option>');
+  for(const fit of [0.02,0.5,0.98]) {
+    const html=renderToStaticMarkup(<UnclassifiedRow item={{id:"unit-2",text:"Remember the cadence.",role:"user",branch:"active",sourceIds:["s2"]}} category="" onCategoryChange={()=>{}} onClassify={()=>{}} onEvidence={()=>{}} onJev={()=>{}} jev={true} receipt={{answers:{category:{choice:"knowledge",confidence:0.99},fits:{noul:fit}}}}/>);
+    expect(html).toContain(`${Math.round(fit*100)}%`);
+    expect(html).toContain("Review the passage and choose a category manually");
+    expect(html).not.toContain("Use Jev suggestion");
+    expect(html).not.toContain('<option selected="">knowledge</option>');
+  }
+  const other=renderToStaticMarkup(<Method receipt={{answers:{category:{choice:"other"},fits:{noul:0.1}}}}/>);
+  expect(other).toContain("other");expect(other).toContain("10%");
+  expect(renderToStaticMarkup(<Method receipt={{answers:{category:{choice:"knowledge"}}}}/>)).toContain("Fit unavailable");
 });

@@ -1,4 +1,40 @@
 import {test, expect} from "@playwright/test";
+import {createHash} from "node:crypto";
+
+test.describe("Jev interaction with a synthetic gateway",()=>{
+test.use({serviceWorkers:"block"});
+test("a Jev receipt preserves a manual selection and requires an explicit choice", async ({page}) => {
+  await page.route("**/api/jev/status", route => route.fulfill({json:{available:true,model:"jev-1.14.0",requiresToken:false}}));
+  await page.route("**/api/jev/classify", route => {
+    const body=route.request().postData()!;
+    const fingerprint=createHash("sha256").update(body).digest("hex");
+    return route.fulfill({json:{model:"jev-1.14.0",requestId:null,packetFingerprint:fingerprint,usage:{input_tokens:1,output_tokens:1},answers:{category:{type:"choice",choice:"knowledge",confidence:1,probabilities:{knowledge:1}},fits:{type:"noul",noul:0.1},quality:{type:"score",score:1,confidence:1}}}});
+  });
+  const payload=[{id:"synthetic",title:"Example",current_node:"m1",mapping:{root:{id:"root",parent:null,children:["m1"],message:null},m1:{id:"m1",parent:"root",children:[],message:{id:"m1",author:{role:"user"},create_time:1700000000,content:{content_type:"text",parts:["The blue widget exists."]}}}}}];
+  await page.goto("/");
+  await page.getByLabel("Choose export files").setInputFiles({name:"conversations.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(payload))});
+  await page.getByRole("checkbox",{name:/reviewed the validation/i}).check();
+  await page.getByRole("button",{name:"Review privacy"}).click();
+  await page.getByRole("button",{name:"Confirm privacy and extract"}).click();
+  await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("Unclassified");
+  const row=page.locator("li").filter({hasText:"The blue widget exists."});
+  const category=row.getByLabel("Assign category");
+  await category.selectOption("tasks");
+  await row.getByRole("button",{name:"Preview Jev packet"}).click();
+  const dialog=page.getByRole("dialog");
+  await dialog.getByRole("checkbox",{name:/permission to share/i}).check();
+  await dialog.getByRole("checkbox",{name:/authorize this exact packet/i}).check();
+  await dialog.getByRole("button",{name:"Send this packet"}).click();
+  await expect(row.getByText(/Fit thresholds have not been validated/)).toBeVisible();
+  await expect(category).toHaveValue("tasks");
+  await category.selectOption("knowledge");
+  await expect(category).toHaveValue("knowledge");
+  await row.getByRole("button",{name:"Classify item"}).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("knowledge");
+  await expect(page.getByText("The blue widget exists.")).toBeVisible();
+});
+});
 
 test("malformed input can be replaced with the local synthetic sample", async ({page}) => {
   await page.goto("/");

@@ -23,6 +23,7 @@ export function Extraction({client,version,removal,onEdit,onMerge,onClassify,onE
   const [category,setCategory]=useState("");
   const [offset,setOffset]=useState(0);
   const [chosen,setChosen]=useState<string[]>([]);
+  const [draftCategories,setDraftCategories]=useState<Record<string,Category|"">>({});
   const [editing,setEditing]=useState<ExtractedItem|null>(null);
   const [jev,setJev]=useState("");
   const status=useGateway(online);
@@ -38,7 +39,7 @@ export function Extraction({client,version,removal,onEdit,onMerge,onClassify,onE
       {page.value&&<><div className="split"><strong>{page.value.total.toLocaleString()} matching items</strong>
         <button className="quiet" disabled={unsorted||chosen.length<2} onClick={()=>{onMerge(chosen);setChosen([]);}}>Merge selected ({chosen.length})</button></div>
         {!page.value.rows.length&&<p>No items match this category. Choose a different category or continue with an empty package.</p>}
-        <ul className="items">{page.value.rows.map(item=>unsorted?<UnclassifiedRow key={item.id} item={item} receipt={receipts[item.id]} jev={gateway.available} onClassify={c=>onClassify(item.id,c)} onEvidence={()=>onEvidence(item.sourceIds)} onJev={()=>setJev(item.id)}/>:<li key={item.id} className={item.included?"":"excluded"}>
+        <ul className="items">{page.value.rows.map(item=>unsorted?<UnclassifiedRow key={item.id} item={item} category={draftCategories[item.id]??""} onCategoryChange={c=>setDraftCategories(current=>({...current,[item.id]:c}))} receipt={receipts[item.id]} jev={gateway.available} onClassify={c=>{onClassify(item.id,c);setDraftCategories(current=>{const next={...current};delete next[item.id];return next;});}} onEvidence={()=>onEvidence(item.sourceIds)} onJev={()=>setJev(item.id)}/>:<li key={item.id} className={item.included?"":"excluded"}>
           <header className="split"><label className="check"><input type="checkbox" checked={chosen.includes(item.id)} onChange={e=>setChosen(e.target.checked?[...chosen,item.id]:chosen.filter(id=>id!==item.id))}/>Select for merge</label>
             <span className="category">{item.category}</span></header>
           <p className="item-text">{item.text}</p>
