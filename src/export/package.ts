@@ -9,6 +9,7 @@ export interface PackageOptions {
   removal: boolean;
   format: 'markdown' | 'json' | 'zip';
   excludedCount?: number;
+  omissions?: {excludedReviewItems:number;unclassifiedPassages:number;opaqueContent:number;unselectedFiles:number};
 }
 
 const utf8 = new TextEncoder();
@@ -112,6 +113,8 @@ export async function buildContinuityPackage(options:PackageOptions) {
     };
   });
   const inputCount=options.excludedCount;
+  const counts=options.omissions;
+  if(counts && Object.values(counts).some(n=>!Number.isSafeInteger(n)||n<0)) throw new Error('Invalid omission counts.');
   const residuals=scanPrivacy([...outputItems,...evidence],{terms:policy.terms});
   const localPatternCategories=catalog.filter(row=>row.support==='local patterns').length;
   const manifest={
@@ -119,6 +122,8 @@ export async function buildContinuityPackage(options:PackageOptions) {
     coverage:{catalogCategories:catalog.length,localPatternCategories,manualCategories:catalog.length-localPatternCategories},
     itemCount:outputItems.length, sourceCount:evidence.length,
     excludedCount:typeof inputCount==='number' && Number.isSafeInteger(inputCount) && inputCount>=0 ? inputCount : null,
+    excludedCountMeaning:'Legacy caller-reported count, not a total of all omitted content. See omissions for separate units.',
+    omissions:counts ? {...counts} : null,
     remainingFindings:residuals.length,
     instructionReuse:outputItems.filter(i=>i.category==='instructions').map(i=>({id:i.id,approvedForReuse:i.approvedForReuse})),
   };
@@ -131,7 +136,9 @@ export async function buildContinuityPackage(options:PackageOptions) {
     'Policy fingerprint: `'+manifest.policyFingerprint+'`.','',
     'Catalog coverage: '+localPatternCategories+' local pattern categories and '+manifest.coverage.manualCategories+' manual categories.','',
     'Included items: '+manifest.itemCount+'. Source records: '+manifest.sourceCount+'.',
-    'Excluded entries: '+(manifest.excludedCount ?? 'unreported')+'. Remaining pattern or custom-term matches: '+manifest.remainingFindings+'.','',
+    ...(counts ? ['Excluded review items: '+counts.excludedReviewItems+'. Unclassified passages: '+counts.unclassifiedPassages+'.',
+      'Opaque content entries: '+counts.opaqueContent+'. Unselected files: '+counts.unselectedFiles+'.'] : ['Omission counts: unreported.']),
+    'Remaining pattern or custom-term matches: '+manifest.remainingFindings+'.','',
   ];
   const sections:[string,typeof outputItems][]=[
     ['Approved reusable instructions',outputItems.filter(i=>i.approvedForReuse)],

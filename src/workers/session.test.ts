@@ -3,6 +3,15 @@ import {AnalysisSession,transferChunks,page} from './session'
 import {record,jsonFile} from '../../tests/core/fixtures/records'
 import {limits} from '../domain/types'
 const input=(text:string) => ({files:[jsonFile('conversations.json',[record(text)])]})
+test('reports omitted review items and unclassified passages in package coverage',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('I prefer concise replies.\n\nThe lantern glows at dusk.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const items=await s.run('items') as {rows:{id:string}[]}
+  await s.run('edit',{itemId:items.rows[0].id,patch:{included:false}})
+  const result=await s.run('packagePreview',{format:'json'}) as {manifest:{omissions:unknown}}
+  expect(result.manifest.omissions).toEqual({excludedReviewItems:1,unclassifiedPassages:1,opaqueContent:0,unselectedFiles:0})
+})
 test('gates data on validation and privacy, sanitizes edits and resets prior results',async()=>{
   const s=new AnalysisSession()
   await s.run('import',input('Always use demo@example.invalid in results.'))

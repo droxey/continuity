@@ -147,7 +147,9 @@ export class AnalysisSession {
     if(op==='download'||op==='packagePreview') {
       const format=formatOf(fields.format)
       const result=await buildContinuityPackage({format,items:review.items,sources:bundle.sources,policy:confirmed.policy,removal:confirmed.removal,
-        excludedCount:report.counts.opaque+report.files.filter(f=>!f.selected).length})
+        excludedCount:report.counts.opaque+report.files.filter(f=>!f.selected).length,
+        omissions:{excludedReviewItems:review.items.filter(item=>!item.included).length,unclassifiedPassages:review.unclassified.length,
+          opaqueContent:report.counts.opaque,unselectedFiles:report.files.filter(f=>!f.selected).length}})
       if(op==='packagePreview') {
         const member=['continuity.json','continuity.md','manifest.json'].includes(String(fields.member))?String(fields.member):'continuity.json'
         const bytes=format==='zip'?unzipSync(result.bytes,{filter:f=>f.name===member})[member]:result.bytes
