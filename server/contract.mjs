@@ -37,6 +37,16 @@ export function evaluation(packet) {
   }
   return {model,state:{policyFingerprint:packet.policyFingerprint,rubricFingerprint:packet.rubricFingerprint,artifactFingerprint:packet.artifactFingerprint,datasetFingerprint:packet.datasetFingerprint,requirements:packet.requirements,evidence:packet.evidence},questions:proposedEvaluationQuestions};
 }
+
+export function evaluationRequest(body) {
+  if(typeof body!=='string'||!body.isWellFormed()||Buffer.byteLength(body)>64*1024)throw invalid();
+  let packet;
+  try {packet=JSON.parse(body);} catch {throw invalid();}
+  const request=evaluation(packet);
+  const providerBody=JSON.stringify(request);
+  return {request,providerBody,providerFingerprint:digest(providerBody),packetFingerprint:digest(body)};
+}
+
 const probability=n=>typeof n==='number' && Number.isFinite(n) && n>=0 && n<=1;
 const count=n=>n===null || (Number.isSafeInteger(n)&&n>=0);
 function probabilities(values,labels){
@@ -68,4 +78,22 @@ export function receipt(data,questions,requestId,packetFingerprint) {
   }
   return {model,requestId:typeof requestId==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(requestId)?requestId:null,
     usage:{input_tokens:data.usage.input_tokens,output_tokens:data.usage.output_tokens},packetFingerprint,answers};
+}
+
+// Call with the exact reviewed body for the provider response being recorded.
+export function evaluationReceipt(data,body,requestId) {
+  const {request,providerFingerprint,packetFingerprint}=evaluationRequest(body);
+  const {artifactFingerprint,datasetFingerprint,policyFingerprint,rubricFingerprint}=request.state;
+  const result=receipt(data,request.questions,requestId,packetFingerprint);
+  const dimensions=Object.fromEntries(Object.keys(evaluationDimensions).map(id=>{
+    const answer=result.answers[id];
+    const highest=Object.keys(answer.legend).length-1;
+    const normalizedScore=answer.score/highest;
+    const topProbability=answer.probabilities[highest];
+    const highestLevelMostProbable=Object.entries(answer.probabilities)
+      .every(([level,value])=>Number(level)===highest||value<topProbability);
+    return [id,{normalizedScore,highestLevelMostProbable,meetsDimensionTarget:normalizedScore>=.95&&highestLevelMostProbable}];
+  }));
+  return {...result,purpose:'evaluate',providerFingerprint,artifactFingerprint,datasetFingerprint,policyFingerprint,rubricFingerprint,
+    proposedAssessment:{evidenceSufficiency:result.answers.evidence_sufficiency.noul,dimensions}};
 }
