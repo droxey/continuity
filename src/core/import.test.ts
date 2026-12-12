@@ -1,0 +1,59 @@
+import { expect, test } from 'vitest'
+import { strToU8,zipSync } from 'fflate'
+import { readExport } from './import'
+import { limits } from '../domain/types'
+import { record,jsonFile } from '../../tests/core/fixtures/records'
+
+test('reads every numeric shard, inventories ancillary files, and reports scope gaps', async () => {
+  const zip = zipSync({
+    'export/conversations-000.json': strToU8(JSON.stringify([record()])),
+    'export/conversations-002.json': strToU8(JSON.stringify([record('Another record.', 'b')])),
+    'export/chat.html': strToU8('ignored'), 'export/user.json': strToU8('ignored'),
+  })
+  const result = await readExport([new File([new Uint8Array(zip)], 'export.zip')])
+  expect(result.records).toHaveLength(2)
+  expect(result.files.filter(f => f.selected)).toHaveLength(2)
+  expect(result.issues.map(f => f.code)).toContain('shard-gap')
+  expect(result.issues.map(f => f.code)).toContain('supplied-only')
+})
+test('rejects mixed roots, mixed layouts and duplicate shard numbers', async () => {
+  for (const names of [['a/conversations.json','b/conversations.json'],['conversations.json','conversations-01.json'],['conversations-1.json','conversations-01.json']]) {
+    const archive = zipSync(Object.fromEntries(names.map(n=>[n,strToU8('[]')])))
+    await expect(readExport([new File([new Uint8Array(archive)], 'export.zip')])).rejects.toThrow(/dataset|duplicate/i)
+  }
+})
+test('bounds structural complexity, string length, decoded bytes and input size', async () => {
+  const f = jsonFile('conversations.json',[record()])
+  for (const opts of [{depth:3},{values:10},{stringBytes:4},{jsonBytes:5},{inputBytes:5},{conversations:0}]) {
+    await expect(readExport([f], {...limits,...opts})).rejects.toThrow(/limit/i)
+  }
+})
+test('rejects invalid providers of bytes and ambiguous object keys', async () => {
+  for (const text of ['[{"a":1,"a":2}]', '{}','[{"x":]', '', '[1,]']) {
+    await expect(readExport([new File([text],'conversations.json')])).rejects.toThrow()
+  }
+  await expect(readExport([new File(['garbage'],'bad.zip')])).rejects.toThrow()
+  const zip = zipSync({'../conversations.json':strToU8('[]')})
+  await expect(readExport([new File([new Uint8Array(zip)],'bad.zip')])).rejects.toThrow(/path/)
+})
+test('cancelled import releases work before decoding', async () => {
+  const c = new AbortController(); c.abort()
+  await expect(readExport([jsonFile('conversations.json',[])], limits, undefined,c.signal)).rejects.toThrow()
+})
+test('reads only ZIP directory, local metadata, and selected payload slices',async()=>{
+  const archive=zipSync({'conversations.json':strToU8('[]'),'large.dat':new Uint8Array(1000000)},{level:0})
+  const ranges:[number,number][]=[]
+  class SelectiveFile extends File {
+    override arrayBuffer():Promise<ArrayBuffer> { throw new Error('Whole ZIP was read') }
+    override slice(start=0,end=this.size,type?:string) { ranges.push([start,end]);return super.slice(start,end,type) }
+  }
+  const result=await readExport([new SelectiveFile([new Uint8Array(archive)],'select.zip')])
+  expect(result.files).toHaveLength(2)
+  expect(Math.max(...ranges.map(([a,b])=>b-a))).toBeLessThan(10000)
+})
+test('rejects Unicode-equivalent duplicate names and ZIP symbolic links',async()=>{
+  const names=zipSync({'conversations.json':strToU8('[]'),'caf\u00e9.txt':new Uint8Array(),'cafe\u0301.txt':new Uint8Array()})
+  await expect(readExport([new File([new Uint8Array(names)],'a.zip')])).rejects.toThrow(/duplicate/i)
+  const symlink=zipSync({'conversations.json':[strToU8('[]'),{os:3,attrs:0xa1ff0000}]})
+  await expect(readExport([new File([new Uint8Array(symlink)],'a.zip')])).rejects.toThrow(/symbolic/i)
+})

@@ -5,7 +5,7 @@ export const limits = Object.freeze({
   nodes: 20000, edges: 40000, values: 200000, depth: 32, parts: 40000,
   textUnits: 2000000, stringBytes: 64 * 1024, workerBytes: 128 * 1024, pageSize: 50,
 })
-export type Limits = typeof limits
+export type Limits = Readonly<Record<keyof typeof limits, number>>
 export type Branch = 'active' | 'alternative'
 export interface SourceText {
   id: string
