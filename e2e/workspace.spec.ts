@@ -68,7 +68,37 @@ test("selection survives category changes when linking statements", async ({page
   await page.locator("li").filter({hasText:"I prefer Python."}).getByRole("checkbox",{name:/select/i}).check();
   await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("instructions");
   await page.locator("li").filter({hasText:"Always use Rust."}).getByRole("checkbox",{name:/select/i}).check();
-  await expect(page.getByRole("button",{name:"superseded by"})).toBeVisible();
+  await page.getByRole("button",{name:"superseded by"}).click();
+  await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("preferences");
+  await expect(page.locator("li").filter({hasText:"I prefer Python."}).getByText(/User marked: superseded by/)).toBeVisible();
+  async function downloadJSON() {
+    await page.getByRole("button",{name:"Preview package"}).click();
+    await page.getByLabel("File format").selectOption("json");
+    await page.getByRole("checkbox",{name:/reviewed the package/i}).check();
+    const pending=page.waitForEvent("download");
+    await page.getByRole("button",{name:"Download package"}).click();
+    const chunks:Buffer[]=[];
+    for await(const chunk of (await (await pending).createReadStream())!) chunks.push(chunk);
+    return JSON.parse(Buffer.concat(chunks).toString());
+  }
+  const before=await downloadJSON();
+  const original=before.items.find((item:{text:string})=>item.text==="I prefer Python.");
+  const target=before.items.find((item:{text:string})=>item.text==="Always use Rust.");
+  expect(original.relationship).toEqual({kind:"superseded by",targetId:target.id});
+  for(const item of [original,target]) {
+    expect(item.sourceIds.length).toBeGreaterThan(0);
+    for(const id of item.sourceIds) expect(before.sources.some((source:{id:string,text:string})=>source.id===id&&source.text.includes(item.text))).toBe(true);
+  }
+  await page.getByRole("navigation",{name:"Workflow stages"}).getByRole("button",{name:/Extract/}).click();
+  await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("instructions");
+  await page.locator("li").filter({hasText:"Always use Rust."}).getByRole("button",{name:"Edit",exact:true}).click();
+  const dialog=page.getByRole("dialog",{name:"Edit extracted item"});
+  await dialog.getByLabel("Item text").fill("Always use Go.");
+  await dialog.getByRole("button",{name:"Save edits"}).click();
+  await expect(dialog).toBeHidden();
+  const after=await downloadJSON();
+  expect(after.items.find((item:{text:string})=>item.text==="I prefer Python.").relationship).toBeUndefined();
+  expect(after.items.find((item:{text:string})=>item.text==="Always use Go.").edited).toBe(true);
 });
 
 test("malformed input can be replaced with the local synthetic sample", async ({page}) => {
