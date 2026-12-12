@@ -1,0 +1,59 @@
+import {useState} from "react";
+import {categories,type Category,type ExtractedItem} from "../../domain/types";
+import {useRead} from "../../state/useRead";
+import type {AnalysisClient,Page} from "../../state/worker";
+import {Arrow,Dialog,Pagination} from "../common";
+import {UnclassifiedRow} from "./Unclassified";
+import {JevDialog,useGateway} from "./Jev";
+import {Method,type JevReceipt} from "./Method";
+
+function EditDialog({item,onClose,onSave}:{item:ExtractedItem,onClose:()=>void,onSave:(text:string,category:Category)=>void}) {
+  const [text,setText]=useState(item.text);
+  const [category,setCategory]=useState(item.category);
+  return <Dialog title="Edit extracted item" onClose={onClose}><label className="field">Category<select value={category} onChange={e=>setCategory(e.target.value as Category)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+    <label className="field">Item text<textarea rows={6} value={text} onChange={e=>setText(e.target.value)}/></label>
+    <p className="subtle">Edited text is marked as user-derived. Your source evidence stays available.</p>
+    <button className="primary" disabled={!text.trim()} onClick={()=>onSave(text.trim(),category)}>Save edits</button></Dialog>;
+}
+
+export function Extraction({client,version,removal,onEdit,onMerge,onClassify,onEvidence,onPreview,online,receipts,onReceipt}:{
+  client:AnalysisClient,version:number,removal:boolean,onEdit:(id:string,patch:Partial<ExtractedItem>)=>void,onMerge:(ids:string[])=>void,onClassify:(id:string,c:Category)=>void,onEvidence:(ids:string[],itemId?:string)=>void,onPreview:()=>void,online:boolean,
+  receipts:Record<string,JevReceipt>,onReceipt:(id:string,r:JevReceipt)=>void
+}) {
+  const [category,setCategory]=useState("");
+  const [offset,setOffset]=useState(0);
+  const [chosen,setChosen]=useState<string[]>([]);
+  const [editing,setEditing]=useState<ExtractedItem|null>(null);
+  const [jev,setJev]=useState("");
+  const status=useGateway(online);
+  const gateway=removal?status:{...status,available:false,reason:"Enable personal-data removal and confirm the policy to prepare a Jev packet."};
+  const unsorted = category==="Unclassified";
+  const page=useRead<Page<ExtractedItem>>(client,unsorted?"unclassified":"items",{offset,category:unsorted?undefined:category||undefined},version);
+  return <>
+    <section className="panel"><header className="split"><h2>Extraction queue</h2><label>Category <select value={category} onChange={e=>{setCategory(e.target.value);setOffset(0);setChosen([]);}}>
+      <option value="">All seven categories</option>{categories.map(c=><option key={c}>{c}</option>)}<option>Unclassified</option></select></label></header>
+      <p className="subtle">Inspect the evidence behind each item. Instructions require your explicit approval before reuse.</p>
+      <p className="note">Jev {gateway.available?"is available for individual projected items.":("is unavailable. "+(gateway.reason??"Local review is available."))}</p>
+      {page.error&&<p role="alert">{page.error}</p>}
+      {page.value&&<><div className="split"><strong>{page.value.total.toLocaleString()} matching items</strong>
+        <button className="quiet" disabled={unsorted||chosen.length<2} onClick={()=>{onMerge(chosen);setChosen([]);}}>Merge selected ({chosen.length})</button></div>
+        {!page.value.rows.length&&<p>No items match this category. Choose a different category or continue with an empty package.</p>}
+        <ul className="items">{page.value.rows.map(item=>unsorted?<UnclassifiedRow key={item.id} item={item} receipt={receipts[item.id]} jev={gateway.available} onClassify={c=>onClassify(item.id,c)} onEvidence={()=>onEvidence(item.sourceIds)} onJev={()=>setJev(item.id)}/>:<li key={item.id} className={item.included?"":"excluded"}>
+          <header className="split"><label className="check"><input type="checkbox" checked={chosen.includes(item.id)} onChange={e=>setChosen(e.target.checked?[...chosen,item.id]:chosen.filter(id=>id!==item.id))}/>Select for merge</label>
+            <span className="category">{item.category}</span></header>
+          <p className="item-text">{item.text}</p>
+          <div className="item-meta"><Method receipt={receipts[item.id]}/><span>{item.role} · {item.branch} branch</span>
+            {item.edited&&<span>User-edited</span>}{item.reviewed&&<span>Reviewed</span>}{!item.included&&<span>Excluded</span>}{item.decisionStatus&&<span>{item.decisionStatus}</span>}</div>
+          {receipts[item.id]&&<details><summary>Classification receipt</summary><pre className="preview">{JSON.stringify(receipts[item.id],null,2)}</pre></details>}
+          <div className="actions"><button className="quiet" onClick={()=>onEvidence([...new Set([...item.sourceIds,...(item.evidenceIds??[])])],(item as ExtractedItem & {sourceCount?:number}).sourceCount!>50?item.id:undefined)}>View evidence</button>
+            <button className="quiet" onClick={()=>setEditing(item)}>Edit</button><button className="quiet" onClick={()=>onEdit(item.id,{included:!item.included})}>{item.included?"Exclude":"Include"}</button>
+            <button className="quiet" disabled={item.reviewed} onClick={()=>onEdit(item.id,{reviewed:true})}>Mark reviewed</button>
+            <button className="quiet" disabled={!gateway.available} onClick={()=>setJev(item.id)}>Preview Jev packet</button></div>
+          {item.category==="instructions"&&<label className="check"><input type="checkbox" disabled={!item.included} checked={item.approvedForReuse} onChange={e=>onEdit(item.id,{approvedForReuse:e.target.checked})}/>Approve this instruction for reuse</label>}
+        </li>)}</ul><Pagination offset={offset} count={page.value.rows.length} total={page.value.total} next={page.value.nextOffset} onChange={n=>{setOffset(n);setChosen([]);}}/></>}
+    </section>
+    <div className="gate"><p>Preview the package using the current review decisions.</p><button className="primary" onClick={onPreview}>Preview package <Arrow/></button></div>
+    {editing&&<EditDialog item={editing} onClose={()=>setEditing(null)} onSave={(text,category)=>{onEdit(editing.id,{text,category});setEditing(null);}}/>}
+    {jev&&<JevDialog key={jev+":"+version} client={client} itemId={jev} gateway={gateway} onClose={()=>setJev("")} onReceipt={r=>{onReceipt(jev,r);setJev("");}}/>}
+  </>;
+}

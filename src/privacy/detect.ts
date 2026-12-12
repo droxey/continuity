@@ -1,4 +1,6 @@
 import { catalog } from './catalog';
+import {credentialPattern} from '../jev/secret.mjs';
+export {hasLikelySecret} from '../jev/secret.mjs';
 import type { Decision, Finding, ManualSpan, PrivacyPolicy } from './types';
 
 type TextRecord = {id: string; text: string};
@@ -9,7 +11,7 @@ const defaultDecision: Decision = { action: 'remove' };
 const patterns = [
   { category: 'PD-013', pattern: /(?<![\w.%+@-])[a-z0-9_][a-z0-9.!#$%&'*+/=?^_`{|}~-]{0,63}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?){1,10}(?![\w@-])/giu },
   { category: 'PD-014', pattern: /(?<![\w+])(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)[ .-]?|[2-9]\d{2}[ .-])[2-9]\d{2}[ .-]\d{4}(?:[ \t]*(?:x|ext\.?)[ \t]*\d{1,7})?(?!\w)/giu },
-  { category: 'PD-029', pattern: /(?<![\w-])(?:sk-[a-z0-9_-]{16,}|ghp_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[baprs]-[a-z0-9-]{12,})(?!\w)/giu },
+  { category: 'PD-029', pattern: credentialPattern },
   { category: 'PD-032', pattern: /(?<![\w.]|\.\d)(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)/gu },
 ];
 
@@ -21,12 +23,6 @@ export function* localMatches(text: string): Generator<Match> {
       yield {start: match.index, end: match.index + value.length, category, value};
     }
   }
-}
-
-export function hasLikelySecret(text: string): boolean {
-  if (/(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|\bBearer\s+[a-z0-9._~+\/-]{8,}|\b(?:password|passwd|api[_-]?key|access[_-]?token|client[_-]?secret|authorization)["']?\s*[:=]\s*["']?[^\s"',}]{2,})/i.test(text)) return true;
-  for (const match of localMatches(text)) if (match.category === 'PD-029') return true;
-  return false;
 }
 
 // A local decision token, never a cryptographic digest or a portable source ID.

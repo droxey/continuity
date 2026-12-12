@@ -63,7 +63,7 @@ main {min-width:0}
 .content {max-width:1220px;margin:0 auto;padding:clamp(35px,6vh,72px) clamp(24px,4.5vw,76px) 68px}
 .eyebrow {color:var(--accent);margin-bottom:12px}
 .eyebrow span {color:#65756a}
-h1 {font-size:clamp(2.35rem,4.1vw,4rem);font-weight:630;letter-spacing:-.065em;outline:none}
+h1 {font-size:clamp(2.35rem,4.1vw,4rem);font-weight:630;letter-spacing:-.032em;outline:none}
 .lede {max-width:66ch;margin:14px 0 clamp(24px,3.4vw,40px);font-size:1.02rem;color:var(--quiet);line-height:1.63}
 .screen {border:0;min-width:0;margin:0;padding:0;display:grid;gap:17px}
 .panel,.import-frame,.sample-row,.gate,.metric-grid {border:1px solid var(--line);border-radius:12px;background:var(--paper)}

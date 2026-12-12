@@ -12,7 +12,7 @@ const rules: [Category, RegExp][] = [
 const acceptance = /^(?:yes(?:, (?:use|do) that)?|agreed|approved|go with that|use that)[.!]?$/i
 const nodeKey = (s:SourceText,node:string) => JSON.stringify([s.conversation,node])
 export type UnclassifiedUnit = Omit<ExtractedItem,'category'>
-interface Slice {text:string;start:number;end:number}
+interface Slice {text:string;start:number;end:number;inheritedCategory?:Category}
 
 function units(text:string): Slice[] {
   const list:Slice[]=[]
@@ -29,7 +29,17 @@ function units(text:string): Slice[] {
       last.text=text.slice(last.start,last.end)
     } else list.push({text:value,start:offset,end:offset+value.length})
   }
-  return list
+  const bounded:Slice[]=[]
+  for(const unit of list) {
+    const inheritedCategory=rules.find(([,pattern])=>pattern.test(unit.text))?.[0]
+    for(let start=unit.start;start<unit.end;) {
+      let end=Math.min(start+16000,unit.end)
+      if(end<unit.end && /[\uD800-\uDBFF]/u.test(text[end-1])) end--
+      bounded.push({text:text.slice(start,end),start,end,inheritedCategory})
+      start=end
+    }
+  }
+  return bounded
 }
 
 export function extractCandidates(sources: readonly SourceText[]) {
@@ -43,15 +53,14 @@ export function extractCandidates(sources: readonly SourceText[]) {
   const grouped=new Map<string,ExtractedItem>(), groupedRefs=new Map<string,Set<string>>()
   for(const s of sources) {
     const slices=units(s.text)
-    for(const {text,start,end} of slices) {
+    for(const {text,start,end,inheritedCategory} of slices) {
       if(items.length+unclassified.length>=40000) throw new Error('Too many candidate passages. Choose a smaller set of shards.')
-      const match=rules.find(([,pattern])=>pattern.test(text))
       const span={sourceId:s.id,start,end}
-      if(!match) {
+      if(!inheritedCategory) {
         unclassified.push({id:`U${unclassified.length+1}`,text,sourceIds:[s.id],spans:[span],role:s.role,branch:s.branch,included:false,approvedForReuse:false,reviewed:false})
         continue
       }
-      const category=match[0], decision=category==='decisions'
+      const category=inheritedCategory, decision=category==='decisions'
       const simpleProposal = slices.length===1 && nodeParts.get(nodeKey(s,s.node))===1 && !/\b(?:and|or|but|unless|if)\b|[;?]/i.test(text)
       const reply=decision && s.role==='assistant' && simpleProposal ? acceptances.get(nodeKey(s,s.node)) : undefined
       const accepted=reply && nodeParts.get(nodeKey(reply,reply.node))===1 ? reply : undefined

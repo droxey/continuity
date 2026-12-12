@@ -3,6 +3,7 @@ import {createReadStream} from 'node:fs';
 import {realpath,stat} from 'node:fs/promises';
 import {extname,join,resolve,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {createGateway} from './gateway.mjs';
 
 export const model='jev-1.14.0';
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.json':'application/json'};
@@ -46,11 +47,15 @@ export function createApp({dist=fileURLToPath(new URL('../dist/',import.meta.url
     for(const [key,value] of Object.entries(headers))res.setHeader(key,value);
     try{
       const origin=acceptedOrigin(req.headers.host,req.socket.localPort,env.APP_ORIGIN);
+      if (req.headers.origin) {
+        try { if (new URL(req.headers.origin).host !== req.headers.host) return sendJson(res,403,{error:'Origin is not allowed.'}); } catch { return sendJson(res,403,{error:'Origin is not allowed.'}); }
+      }
       if(!origin || (req.headers.origin && req.headers.origin!==origin))return sendJson(res,403,{error:'Origin is not allowed.'});
       const path=new URL(req.url,origin).pathname;
       if(path==='/api/jev/status' && req.method==='GET')return sendJson(res,200,status());
       if(['/api/jev/classify','/api/jev/evaluate'].includes(path) && req.method==='POST'){
         if(req.headers.origin!==origin)return sendJson(res,403,{error:'A matching Origin header is required.'});
+        if((req.headers['content-type'] ?? '').split(';',1)[0].trim()!=='application/json')return sendJson(res,415,{error:'Content-Type application/json is required.'});
         if(!gateway)return sendJson(res,503,{error:status().reason});
         const result=await gateway.handle(req,path);return sendJson(res,200,result);
       }
@@ -61,6 +66,6 @@ export function createApp({dist=fileURLToPath(new URL('../dist/',import.meta.url
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
   const port=Number(process.env.PORT ?? 4173);
-  const server=createApp();
+  const server=createApp({gateway:createGateway()});
   server.listen(port,process.env.HOST ?? '127.0.0.1',()=>console.log('Continuity server listening on port '+port+'.'));
 }
