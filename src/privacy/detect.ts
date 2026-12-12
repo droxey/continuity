@@ -67,7 +67,7 @@ export function validatePolicy(policy: PrivacyPolicy): void {
 export function scanPrivacy(sources: readonly TextRecord[], policy: PrivacyPolicy = {}): Finding[] {
   const findings: Finding[] = [];
   validatePolicy(policy);
-  const terms = (policy.terms ?? []).map(t => ({category: t.category, pattern: literalPattern(t.value)}));
+  const terms = (policy.terms ?? []).map((t,index) => ({category: t.category, pattern: literalPattern(t.value),decision:t.decision,tag:'term-'+index}));
   const spansBySource = new Map<string, ManualSpan[]>();
   for (const span of policy.spans ?? []) {
     const spans = spansBySource.get(span.sourceId) ?? [];
@@ -76,23 +76,23 @@ export function scanPrivacy(sources: readonly TextRecord[], policy: PrivacyPolic
   }
   for (const source of sources) {
     const originTag = reviewTag(source.text);
-    const add = (match: Match, origin: Finding['origin']) => {
+    const add = (match: Match, origin: Finding['origin'], tag = origin as string, manualDecision?: Decision) => {
       if (findings.length >= 100_000) throw new Error('Privacy review exceeds 100,000 findings. Select a smaller input.');
-      findings.push({...match, sourceId: source.id, origin,
-        id: [source.id, originTag, origin, match.category, match.start, match.end].join(':')});
+      findings.push({...match, sourceId: source.id, origin, manualDecision,
+        id: [source.id, originTag, tag, match.category, match.start, match.end].join(':')});
     };
     for (const match of localMatches(source.text)) add(match, 'local');
     for (const term of terms) {
       for (const match of source.text.matchAll(term.pattern)) {
-        add({category: term.category, start: match.index, end: match.index + match[0].length, value: match[0]}, 'manual');
+        add({category: term.category, start: match.index, end: match.index + match[0].length, value: match[0]}, 'manual',term.tag,term.decision);
       }
     }
-    for (const span of spansBySource.get(source.id) ?? []) {
+    for (const [index,span] of (spansBySource.get(source.id) ?? []).entries()) {
       if (!knownCategories.has(span.category) || !Number.isInteger(span.start) || !Number.isInteger(span.end) ||
           span.start < 0 || span.end <= span.start || span.end > source.text.length) continue;
       const value = source.text.slice(span.start, span.end);
       if (span.expected !== undefined && value !== span.expected) continue;
-      add({category: span.category, start: span.start, end: span.end, value}, 'manual');
+      add({category: span.category, start: span.start, end: span.end, value}, 'manual','span-'+index,span.decision);
     }
   }
   return findings.sort((a,b) => a.sourceId.localeCompare(b.sourceId) || a.start - b.start || b.end - a.end || a.category.localeCompare(b.category));
@@ -100,11 +100,6 @@ export function scanPrivacy(sources: readonly TextRecord[], policy: PrivacyPolic
 
 export function decisionFor(finding: Finding, policy: PrivacyPolicy): Decision {
   if (Object.hasOwn(policy.overrides ?? {}, finding.id)) return policy.overrides![finding.id];
-  if (finding.origin === 'manual') {
-    const span = policy.spans?.find(s => s.sourceId === finding.sourceId && s.start === finding.start && s.end === finding.end && s.category === finding.category);
-    if (span) return span.decision;
-    const term = policy.terms?.find(t => t.category === finding.category && t.value.toLowerCase() === finding.value.toLowerCase());
-    if (term) return term.decision;
-  }
+  if (finding.manualDecision) return finding.manualDecision;
   return policy.categories?.[finding.category] ?? defaultDecision;
 }

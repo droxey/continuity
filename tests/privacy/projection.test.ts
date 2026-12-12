@@ -52,3 +52,14 @@ it('does not let keeping a single occurrence expose a repeated value from anothe
 it('includes explicit removal mode in the policy fingerprint',async()=>{
   expect(await privacyFingerprint({},false)).not.toBe(await privacyFingerprint({},true));
 });
+it('applies the matched term choice when a stale manual span at the same location was rejected',()=>{
+  const raw=[source('A','Elara')];
+  const p:PrivacyPolicy={terms:[{value:'Elara',category:'PD-001',decision:remove}],spans:[{sourceId:'A',start:0,end:5,expected:'other',category:'PD-001',decision:{action:'keep'}}]};
+  expect(projectPrivacy(raw,p,true).sources[0].text).toBe('[removed]');
+});
+it('remembers the original term choice across case-fold equivalent spellings and derived edits',()=>{
+  const raw=[source('A','ſample')];
+  const p:PrivacyPolicy={categories:{'PD-001':{action:'keep'}},terms:[{value:'sample',category:'PD-001',decision:remove}]};
+  const view=projectPrivacy(raw,p,true);
+  expect(view.sources[0].text).toBe('[removed]');expect(view.projectText('A ſample and SAMPLE.')).toBe('A [removed] and [removed].');
+});

@@ -36,6 +36,7 @@ export interface Finding {
   category: string;
   value: string;
   origin: 'local' | 'manual';
+  manualDecision?: Decision;
 }
 
 export interface CatalogEntry {
