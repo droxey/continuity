@@ -11,6 +11,7 @@ const rules: [Category, RegExp][] = [
 ]
 const acceptance = /^(?:yes(?:, (?:use|do) that)?|agreed|approved|go with that|use that)[.!]?$/i
 const nodeKey = (s:SourceText,node:string) => JSON.stringify([s.conversation,node])
+const branchKey = (s:SourceText,node:string) => JSON.stringify([s.conversation,node,s.branch])
 export type UnclassifiedUnit = Omit<ExtractedItem,'category'>
 interface Slice {text:string;start:number;end:number}
 
@@ -42,11 +43,16 @@ function units(text:string): Slice[] {
 }
 
 export function extractCandidates(sources: readonly SourceText[]) {
-  const acceptances=new Map<string,SourceText>(),nodeParts=new Map<string,number>()
+  const acceptances=new Map<string,SourceText[]>(),nodeParts=new Map<string,number>()
   for(const s of sources) {
     const key=nodeKey(s,s.node)
     nodeParts.set(key,(nodeParts.get(key)??0)+1)
-    if(s.role==='user' && s.parent && acceptance.test(s.text.trim())) acceptances.set(nodeKey(s,s.parent),s)
+    if(s.role==='user' && s.parent && acceptance.test(s.text.trim())) {
+      const key=branchKey(s,s.parent)
+      const replies=acceptances.get(key)??[]
+      replies.push(s)
+      acceptances.set(key,replies)
+    }
   }
   const items:ExtractedItem[]=[], unclassified:UnclassifiedUnit[]=[]
   const grouped=new Map<string,ExtractedItem>(), groupedRefs=new Map<string,Set<string>>()
@@ -62,7 +68,8 @@ export function extractCandidates(sources: readonly SourceText[]) {
       }
       const decision=category==='decisions'
       const simpleProposal = slices.length===1 && nodeParts.get(nodeKey(s,s.node))===1 && !/\b(?:and|or|but|unless|if)\b|[;?]/i.test(text)
-      const reply=decision && s.role==='assistant' && simpleProposal ? acceptances.get(nodeKey(s,s.node)) : undefined
+      const replies=decision && s.role==='assistant' && simpleProposal ? acceptances.get(branchKey(s,s.node)) : undefined
+      const reply=replies?.length===1 ? replies[0] : undefined
       const accepted=reply && nodeParts.get(nodeKey(reply,reply.node))===1 ? reply : undefined
       const status=decision ? (s.role==='user'?'reported':accepted?'accepted on branch':'unconfirmed') : undefined
       const groupingKey=JSON.stringify([category,s.role,s.branch,text,decision?nodeKey(s,s.node):null])

@@ -17,6 +17,16 @@ test('requires a user acceptance on the same branch to confirm an assistant deci
   const accepted=extractItems([suggestion,{...wrong,parent:'left',branch:'alternative'}])
   expect(accepted.find(i=>i.sourceIds.includes('a'))).toMatchObject({decisionStatus:'accepted on branch',evidenceIds:['a','b']})
 })
+test('does not attribute alternate-branch or ambiguous sibling assent to a proposal',()=>{
+  const proposal=source('a','We should use SQLite.',{role:'assistant',node:'n1'})
+  const alternate=source('b','Yes.',{parent:'n1',branch:'alternative'})
+  expect(extractItems([proposal,alternate]).find(i=>i.sourceIds.includes('a'))?.decisionStatus).toBe('unconfirmed')
+  const first=source('c','Yes.',{parent:'n1'})
+  const second=source('d','Agreed.',{parent:'n1'})
+  for(const replies of [[first,second],[second,first]]) {
+    expect(extractItems([proposal,...replies]).find(i=>i.sourceIds.includes('a'))?.decisionStatus).toBe('unconfirmed')
+  }
+})
 test('deduplicates identical evidence and preserves contradictory statements separately',()=>{
   const x='I prefer dark mode.', y='I prefer light mode.'
   const items=extractItems([source('a',x),source('b',x),source('c',y)])
