@@ -1,6 +1,6 @@
 # ChatGPT Continuity PWA Implementation Plan
 
-> For agentic workers: after design and plan approval, use `superpowers:subagent-driven-development` or `superpowers:executing-plans` task by task. This document is a proposed task outline. Approval has not been recorded. The formal writing-plans pass follows design approval.
+> Use the Superpowers execution and test-driven development workflows. Astra gave local development a GO. Dani authorized the start: “If the subagent says that it's a go and we're ready to build and plan, then you can get started without my approval.”
 
 The goal is to deliver the requested single-page PWA, including real Jev qualification and an authorized, verified release. The architecture uses browser workers for local import and analysis, React for review, and a same-origin Node gateway for server-held Jev credentials. The proposed stack is TypeScript, React, Vite, Node 24, a bounded ZIP library, Vitest, and Playwright.
 
@@ -8,7 +8,7 @@ Read the [proposed design](../specs/2026-12-11-chatgpt-continuity-design.md) wit
 
 ## Global constraints
 
-1. Preserve existing work, applicable instructions, and historical `docs/launch-prompt.md`. Back up files before edits. Product code, dependency installation, and scaffolding wait for design and plan approval.
+1. Preserve existing work, applicable instructions, and historical `docs/launch-prompt.md`. Back up files before edits. Work on the approved local implementation.
 2. Before code, create the required root `AGENTS.md` from Dani's supplied global instructions if the root still lacks one. Preserve the parent instructions. Use a descriptive `feat/` branch after initializing this currently unversioned folder. Do not invent a remote, push, or deploy.
 3. Keep imports local, originals read-only, and the working session ephemeral. Keep heavy source data in the worker. Derived views, extraction, packets, previews, and exports consume one confirmed privacy projection and rescan. Never cache private content, tokens, or API responses in the service worker. Keep provider credentials server-side.
 4. For each behavior task, run the focused test and observe the expected failure before implementation. Implement the smallest complete behavior, rerun it, and refactor without losing the proof. Do not write busywork tests for prose.
@@ -197,4 +197,9 @@ npm run typecheck
 4. Byte caps leave heap, clone, depth, and node explosions unbounded. Tasks 2, 3, 7, and 13 must prove all complexity caps and advertised maxima in target engines.
 5. Per-client limits and memory-only counters expose spending after restart or scaling. Task 10 must verify durable aggregate reservations, upstream caps, and single-instance limits before remote enablement.
 
-Design and plan approval, real provider access, a concrete deployment target, and a defined Jev release rubric remain outstanding. No product code or test execution is represented by this outline.
+Real provider access, a concrete deployment target and a confirmed Jev release rubric remain outstanding.
+
+## Astra review requirements
+
+1. Transfer each download in chunks bounded to 128 KiB including message overhead. Verify the reconstructed bytes.
+2. Give every exported source a package-owned opaque locator and safe label. Include a projected evidence index that resolves references after the user clears the original session.

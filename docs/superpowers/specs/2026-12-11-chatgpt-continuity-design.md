@@ -1,6 +1,6 @@
 # ChatGPT continuity PWA design
 
-Review this proposed design before product implementation. Dani has selected a single-page progressive web app (PWA). The architecture, interface, release rubric, and implementation tasks below await approval. The active goal includes a released app and a genuine Jev evaluation. Neither exists yet.
+Astra reviewed this design and gave a GO for local implementation. Dani authorized work on that condition. Jev qualification and release remain open.
 
 ## Outcome and scope
 
@@ -144,7 +144,7 @@ Score is a probability-weighted result, so even the requested highest rubric lev
 
 ## Approval and next work
 
-Approve or revise this design and the linked proposed task outline before scaffolding, installing dependencies, or writing product code. The routine implementation choices above can be executed autonomously after that approval. Deployment target, remote gateway configuration, provider authorization, and the release rubric require concrete decisions when their evidence is ready. Missing provider access does not block local implementation after approval, but it blocks a claim of live Jev qualification or completed release.
+Proceed with the approved design and task plan for local development. Deployment target, remote gateway configuration, provider authorization, and the release rubric require concrete decisions when their evidence is ready. Missing provider access does not block local implementation after approval, but it blocks a claim of live Jev qualification or completed release.
 
 The task outline is [the proposed implementation plan](../plans/2026-12-11-chatgpt-continuity-plan.md). The historical [launch prompt](../../launch-prompt.md) remains unchanged.
 
