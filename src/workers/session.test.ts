@@ -3,6 +3,20 @@ import {AnalysisSession,transferChunks,page} from './session'
 import {record,jsonFile} from '../../tests/core/fixtures/records'
 import {limits} from '../domain/types'
 const input=(text:string) => ({files:[jsonFile('conversations.json',[record(text)])]})
+test('preserves and clears user-marked relationships without guessing',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('I prefer Python.\n\nI prefer Rust.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const rows=(await s.run('items') as {rows:{id:string;relationship?:unknown}[]}).rows
+  expect(rows).toHaveLength(2);expect(rows[0].relationship).toBeUndefined()
+  await s.run('edit',{itemId:rows[0].id,patch:{relationship:{kind:'superseded by',targetId:rows[1].id}}})
+  expect((await s.run('items') as {rows:{relationship?:unknown}[]}).rows[0].relationship).toEqual({kind:'superseded by',targetId:rows[1].id})
+  await expect(s.run('edit',{itemId:rows[0].id,patch:{relationship:{kind:'contradicts',targetId:rows[0].id}}})).rejects.toThrow()
+  await s.run('edit',{itemId:rows[1].id,patch:{text:'I prefer Go.'}})
+  expect((await s.run('items') as {rows:{relationship?:unknown}[]}).rows[0].relationship).toBeUndefined()
+  await s.run('edit',{itemId:rows[0].id,patch:{relationship:null}})
+  expect((await s.run('items') as {rows:{relationship?:unknown}[]}).rows[0].relationship).toBeUndefined()
+})
 test('reports omitted review items and unclassified passages in package coverage',async()=>{
   const s=new AnalysisSession()
   await s.run('import',input('I prefer concise replies.\n\nThe lantern glows at dusk.'))

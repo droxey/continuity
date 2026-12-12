@@ -8,6 +8,13 @@ const raw = (id:string):SourceText=>({id,text:secret+' requires privacy.',conver
 const sources=[raw('private-id@first.invalid'),raw('private-id@second.invalid')];
 const item=(id:string):ExtractedItem=>({id:'local-'+id,text:'Use '+secret+' and '+email+'.',category:'instructions',sourceIds:[id],spans:[{sourceId:id,start:0,end:raw(id).text.length}],role:'user',branch:'active',included:true,approvedForReuse:false,edited:true});
 const options={sources,items:[item(sources[0].id),{...item(sources[1].id),approvedForReuse:true}],policy:{terms:[{value:secret,category:'PD-001',decision:{action:'remove' as const}}]},excludedCount:3};
+it('exports user-marked relationships using package-owned item references',async()=>{
+  const related=[{...options.items[0],relationship:{kind:'superseded by',targetId:options.items[1].id}},options.items[1]];
+  const pkg=await buildContinuityPackage({...options,items:related,format:'json',removal:true});
+  const data=JSON.parse(strFromU8(pkg.bytes));
+  expect(data.items[0].relationship).toEqual({kind:'superseded by',targetId:data.items[1].id});
+  await expect(buildContinuityPackage({...options,items:[related[0]],format:'json',removal:true})).rejects.toThrow(/relationship/i);
+});
 it.each(['json','markdown','zip'] as const)('includes distinct omission counts in %s output',async format=>{
   const omissions={excludedReviewItems:2,unclassifiedPassages:3,opaqueContent:4,unselectedFiles:5};
   const pkg=await buildContinuityPackage({...options,format,removal:true,omissions});

@@ -43,6 +43,7 @@ export interface ExtractedItem {
   reviewed?: boolean
   method?: 'local rule' | 'Jev suggestion' | 'user edit'
   decisionStatus?: 'reported' | 'accepted on branch' | 'unconfirmed'
+  relationship?: {kind:'superseded by'|'contradicts';targetId:string}
   spans?: {sourceId:string; start:number; end:number}[]
   evidenceIds?: string[]
 }

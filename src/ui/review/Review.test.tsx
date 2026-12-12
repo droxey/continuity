@@ -1,6 +1,11 @@
 import {renderToStaticMarkup} from "react-dom/server";
 import {test,expect} from "vitest";
 import {Method} from "./Method";
+import {RelationshipControls} from "./Extraction";
+test("offers explicit directional relationship controls for two selected items",()=>{
+  const html=renderToStaticMarkup(<RelationshipControls chosen={["I1","I2"]} onMark={()=>{}}/>);
+  expect(html).toContain("I1");expect(html).toContain("I2");expect(html).toContain("superseded by");expect(html).toContain("contradicts");
+});
 test("separates rule-based classification from actual Jev assistance",()=>{
   expect(renderToStaticMarkup(<Method/>)).toContain("Local rules");
   expect(renderToStaticMarkup(<Method receipt={{model:"jev-1.14.0",answers:{category:{choice:"knowledge",confidence:0.87}}}}/>)).toContain("87%");

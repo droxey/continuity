@@ -124,7 +124,7 @@ export default function App() {
           {stage===1&&report&&<Validation client={client} report={report} acknowledged={ack} onAcknowledge={value=>{setAck(value);}} onNext={()=>navigate(2)}
             onSource={id=>setSource({id,raw:true})} onReplace={()=>setResetDialog(true)}/>}
           {stage===2&&<Privacy client={client} policy={policy} removal={removal} changePolicy={changePolicy} changeRemoval={changeRemoval} onSource={id=>setSource({id,raw:true})} onNext={extract}/>}
-          {stage===3&&<Extraction client={client} removal={removal} version={version} online={online} onEdit={(id,p:Partial<ExtractedItem>)=>modify("edit",{itemId:id,patch:p})}
+          {stage===3&&<Extraction client={client} removal={removal} version={version} online={online} onEdit={(id,p)=>modify("edit",{itemId:id,patch:p})}
             onClassify={(itemId,category)=>modify("classifyUnit",{itemId,category})} onMerge={ids=>modify("merge",{itemIds:ids})} onEvidence={(ids,itemId)=>setSource({ids,itemId,raw:false})} onPreview={()=>{setPreviewed(true);setStage(4);}} receipts={receipts}
             onReceipt={(id,r)=>{setReceipts({...receipts,[id]:r});setVersion(v=>v+1);setPreviewed(false);setStatus("Jev classification received.");}}/>}
           {stage===4&&<PackageView key={fingerprint} client={client} version={version} removal={removal} fingerprint={fingerprint} onRemoval={changeRemoval} onDownload={download}/>}

@@ -53,6 +53,15 @@ export class Review {
         this.projection.assertSafe(item.text)
       }
       item.edited=true;item.method='user edit';item.approvedForReuse=false;item.reviewed=false;item.decisionStatus=undefined
+      item.relationship=undefined
+    }
+    if(patch.relationship!==undefined) {
+      if(patch.relationship===null) item.relationship=undefined
+      else {
+        const r=patch.relationship
+        if(!object(r) || !['superseded by','contradicts'].includes(String(r.kind)) || typeof r.targetId!=='string' || r.targetId===item.id || !this.items.some(other=>other.id===r.targetId)) throw new Error('Choose a different existing item for this relationship.')
+        item.relationship={kind:r.kind as 'superseded by'|'contradicts',targetId:r.targetId}
+      }
     }
     for(const field of ['included','reviewed','approvedForReuse'] as const) {
       if(patch[field]!==undefined) {
@@ -64,6 +73,9 @@ export class Review {
     const units=this.itemTextUnits+item.text.length-this.items[i].text.length
     if(units>limits.textUnits || item.text.length>16000) throw new Error('Reviewed text exceeds the compact limit. Shorten the edit.')
     this.itemTextUnits=units
+    if(patch.text!==undefined || patch.category!==undefined) {
+      this.items=this.items.map(other=>other.relationship?.targetId===item.id?{...other,relationship:undefined}:other)
+    }
     this.items[i]=item
     return {item:picked(item)}
   }
@@ -72,6 +84,7 @@ export class Review {
     const group=ids.map(id=>this.items.find(i=>i.id===id))
     if(group.some(i=>!i)) throw new Error('One of the selected items is no longer available.')
     const entries=group as ExtractedItem[],first=entries[0]
+    if(this.items.some(i=>i.relationship && (ids.includes(i.id)||ids.includes(i.relationship.targetId)))) throw new Error('Clear relationships involving these items before merging.')
     if(entries.some(i=>i.role!==first.role||i.branch!==first.branch)) throw new Error('Choose items with the same speaker role and branch label.')
     const text=this.projection.projectText(entries.map(i=>i.text).join('\n\n'))
     if(text.length>16000) throw new Error('The merged text exceeds 16,000 characters. Select fewer items.')

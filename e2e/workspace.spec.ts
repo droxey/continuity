@@ -57,6 +57,20 @@ test("a Jev receipt preserves a manual selection and requires an explicit choice
 });
 });
 
+test("selection survives category changes when linking statements", async ({page}) => {
+  const payload=[{id:"links",title:"Links",current_node:"m1",mapping:{root:{id:"root",parent:null,children:["m1"],message:null},m1:{id:"m1",parent:"root",children:[],message:{id:"m1",author:{role:"user"},create_time:1700000000,content:{content_type:"text",parts:["I prefer Python.\n\nAlways use Rust."]}}}}}];
+  await page.goto("/");
+  await page.getByLabel("Choose export files").setInputFiles({name:"conversations.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(payload))});
+  await page.getByRole("checkbox",{name:/reviewed the validation/i}).check();
+  await page.getByRole("button",{name:"Review privacy"}).click();
+  await page.getByRole("button",{name:"Confirm privacy and extract"}).click();
+  await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("preferences");
+  await page.locator("li").filter({hasText:"I prefer Python."}).getByRole("checkbox",{name:/select/i}).check();
+  await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("instructions");
+  await page.locator("li").filter({hasText:"Always use Rust."}).getByRole("checkbox",{name:/select/i}).check();
+  await expect(page.getByRole("button",{name:"superseded by"})).toBeVisible();
+});
+
 test("malformed input can be replaced with the local synthetic sample", async ({page}) => {
   await page.goto("/");
   await page.getByLabel("Choose export files").setInputFiles({

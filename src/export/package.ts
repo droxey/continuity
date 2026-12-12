@@ -97,6 +97,8 @@ export async function buildContinuityPackage(options:PackageOptions) {
   if (typeof removal !== 'boolean') throw new Error('Choose the privacy mode for this export.');
   const projection = projectPrivacy(sources,policy,removal);
   const selected = items.filter(item=>item.included);
+  const selectedIds=new Map(selected.map((item,index)=>[item.id,'I'+String(index+1).padStart(4,'0')]));
+  if(selectedIds.size!==selected.length && selected.some(item=>item.relationship)) throw new Error('Related items have ambiguous identifiers.');
   const {evidence,cite} = evidenceIndex(projection.sources);
   const outputItems = selected.map((item,index)=>{
     if (!item.sourceIds.length || !categories.includes(item.category))
@@ -110,6 +112,11 @@ export async function buildContinuityPackage(options:PackageOptions) {
       approvedForReuse:item.category === 'instructions' && item.approvedForReuse === true,
       method:item.method && methods.has(item.method) ? item.method : 'local rule',
       decisionStatus:item.decisionStatus && statuses.has(item.decisionStatus) ? item.decisionStatus : undefined,
+      relationship:item.relationship ? (()=>{
+        const targetId=selectedIds.get(item.relationship.targetId);
+        if(!targetId || item.relationship.targetId===item.id || !['superseded by','contradicts'].includes(item.relationship.kind)) throw new Error('A relationship needs a different included item. Return to review.');
+        return {kind:item.relationship.kind,targetId};
+      })() : undefined,
     };
   });
   const inputCount=options.excludedCount;
@@ -151,7 +158,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
     for (const item of section) {
       const citations=[...new Set([...item.sourceIds,...item.evidenceIds])].join(', ');
       lines.push('### '+item.id+' ('+item.category+')','',
-        'Sources: '+citations+'. Speaker: '+item.role+'. Branch: '+item.branch+'.'+(item.edited?' Edited in review.':'')+(item.reviewed?' Reviewed by user.':' Awaiting review.'),'',
+        'Sources: '+citations+'. Speaker: '+item.role+'. Branch: '+item.branch+'.'+(item.edited?' Edited in review.':'')+(item.reviewed?' Reviewed by user.':' Awaiting review.')+(item.relationship?' User marked: '+item.relationship.kind+' '+item.relationship.targetId+'.':''),'',
         quoteText(item.text),'');
     }
   }
