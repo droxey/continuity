@@ -2,7 +2,7 @@
 
 Dani's active goal is to build and release a single-page progressive web app (PWA). Users upload a ChatGPT export, validate structure and data quality, review privacy risks, and recover instructions, preferences, project context, decisions, tasks, workflows, and knowledge. The goal includes optional personal-data removal, real Jev-assisted classification and confidence scoring, and a reviewable continuity package with source references. It also requires a genuine Jev-scored release. This goal supersedes the prompt-only deliverable.
 
-The [proposed design](superpowers/specs/2026-12-11-chatgpt-continuity-design.md) and [proposed task plan](superpowers/plans/2026-12-11-chatgpt-continuity-plan.md) await approval before product implementation. The reviewed [launch prompt](launch-prompt.md) remains a historical handoff. No product code, approved architecture, live Jev results, or deployment exists yet.
+Astra gave the local build a GO. Dani authorized work when the reviewer approved it. Dani has authorized a CapRover release on `bots.ac`; the app URL, production access credentials, held-out evaluation data, and genuine Jev score are still missing. The [design](superpowers/specs/2026-12-11-chatgpt-continuity-design.md) and [task plan](superpowers/plans/2026-12-11-chatgpt-continuity-plan.md) guide implementation. The [launch prompt](launch-prompt.md) records the original handoff.
 
 ## What Dani asked for
 
@@ -41,10 +41,10 @@ This workflow is provisional. The current workspace contains documentation and h
 
 “AI Continuity,” its tagline, and the 120-category inventory came from the assistant. It suggested scores for detection, removal, residual exposure, context preservation, and verification. The proposed weights and thresholds lack measured validation.
 
-Multi-provider support, seven screens, a dashboard, automations, HTML/TXT/CSV outputs, accounts, billing, native mobile support, and native account import remain broader ideas. The user has chosen a PWA with a ChatGPT-export workflow. The proposed design uses a local browser pipeline, source-backed review, a protected Jev gateway, and Markdown/JSON/ZIP continuity output. These implementation choices await approval.
+Multi-provider support, seven screens, a dashboard, automations, HTML/TXT/CSV outputs, accounts, billing, native mobile support, and native account import remain broader ideas. The user has chosen a PWA with a ChatGPT-export workflow. The proposed design uses a local browser pipeline, source-backed review, a protected Jev gateway, and Markdown/JSON/ZIP continuity output. Astra reviewed this approach and local implementation can proceed.
 
 ## Next gate and missing release evidence
 
-Review the concrete design and task outline. The supplied Superpowers workflow requires approval before substantial implementation. Routine local work can proceed autonomously after that approval. The original meaning of “standard account” does not block planning this upload-and-extract PWA.
+Follow the approved local implementation plan and check each task against the design. The original meaning of “standard account” does not block planning this upload-and-extract PWA.
 
-The coordinating agent found no `TYPESAFE_API_KEY` environment value or callable Jev connector. Real provider access and a genuine release evaluation remain unproved. A concrete deployment target and action also need authorization. No model grade can prove a perfect app. Keep the full goal active until the agreed release rubric, functional evidence, real Jev results, and authorized deployed workflow are verified.
+The local environment has no `TYPESAFE_API_KEY`, and no live Jev call has run. The production app must use an exact HTTPS `APP_ORIGIN` and configured `APP_BASIC_AUTH_USER` and `APP_BASIC_AUTH_PASSWORD`. Jev evaluation has a separate `JEV_EVALUATION_ENABLED` switch. Real provider access, approved evaluation data and rubric, the exact app URL, and a deployed critical-flow check remain unproved. No model grade can prove a perfect app. Keep the full goal active until the agreed release rubric, functional evidence, real Jev results, and deployed workflow are verified.
