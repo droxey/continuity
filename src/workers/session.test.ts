@@ -5,7 +5,7 @@ vi.mock('../export',async original=>{
   const real=await original<typeof exporter>()
   return {...real,buildContinuityPackage:(...args:Parameters<typeof real.buildContinuityPackage>)=>{builds.count++;return real.buildContinuityPackage(...args)}}
 })
-import {AnalysisSession,transferChunks,page} from './session'
+import {AnalysisSession,page} from './session'
 import {Review} from './review'
 import {record,jsonFile} from '../../tests/core/fixtures/records'
 import {limits,type SourceText} from '../domain/types'
@@ -98,9 +98,10 @@ test('gates data on validation and privacy, sanitizes edits and resets prior res
   expect(send.body).not.toContain('@')
   await s.run('edit',{itemId,patch:{text:'Always read the memo.'}})
   await expect(s.run('applyJev',{itemId,fingerprint:send.fingerprint,answer:{}})).rejects.toThrow()
-  const blobs:Uint8Array[]=[]
-  await s.run('download',{format:'json'},buffer=>blobs.push(new Uint8Array(buffer)))
-  const exported=JSON.parse(new TextDecoder().decode(await new Blob(blobs as BlobPart[]).arrayBuffer()))
+  const download=await s.run('download',{format:'json'}) as {file:Blob;bytes:number}
+  expect(download.file).toBeInstanceOf(Blob)
+  expect(download.file.size).toBe(download.bytes)
+  const exported=JSON.parse(await download.file.text())
   expect(JSON.stringify(exported)).not.toContain('demo@example.invalid')
   expect(JSON.stringify(exported)).toContain('Always read the memo.')
   await s.run('invalidate')
@@ -126,11 +127,7 @@ test('supports unclassified units, decisions, consent and explicit approval',asy
   const result=await s.run('items') as {rows:{included:boolean;approvedForReuse:boolean}[]}
   expect(result.rows[0]).toMatchObject({included:false,approvedForReuse:false})
 })
-test('bounds each download message and each paginated result',()=>{
-  const data=Uint8Array.from({length:limits.workerBytes*3},(_,i)=>i%255)
-  const chunks=[...transferChunks(data)]
-  expect(chunks.every(b=>b.byteLength+64<=limits.workerBytes)).toBe(true)
-  expect(Array.from(new Uint8Array(chunks[2]))[0]).toBe(data[chunks[0].byteLength+chunks[1].byteLength])
+test('bounds each paginated result',()=>{
   const result=page(Array.from({length:100},()=>({text:'\u0000'.repeat(8000)})),0)
   expect(new TextEncoder().encode(JSON.stringify(result)).length).toBeLessThan(limits.workerBytes)
   expect(result.nextOffset).toBeGreaterThan(0)
@@ -157,9 +154,8 @@ async function exportJson(text:string,policy:Record<string,unknown>={}) {
   const s=new AnalysisSession()
   await s.run('import',input(text))
   await s.run('confirm',{policy,removal:true});await s.run('extract')
-  const blobs:Uint8Array[]=[]
-  await s.run('download',{format:'json'},buffer=>blobs.push(new Uint8Array(buffer)))
-  return JSON.parse(new TextDecoder().decode(await new Blob(blobs as BlobPart[]).arrayBuffer())) as
+  const {file}=await s.run('download',{format:'json'}) as {file:Blob}
+  return JSON.parse(await file.text()) as
     {items:{text:string;sourceIds:string[]}[];sources:{id:string;text:string}[];manifest:{remainingFindings:number}}
 }
 test('cuts exported evidence from the redacted text when an earlier value was removed',async()=>{
@@ -206,9 +202,8 @@ test('reviews a Grok export end to end and names the provider in the package',as
   expect(preview.excerpt).toContain('Source export: Grok.')
 })
 async function downloaded(s:AnalysisSession,format:string) {
-  const parts:Uint8Array[]=[]
-  await s.run('download',{format},buffer=>parts.push(new Uint8Array(buffer)))
-  return new Uint8Array(await new Blob(parts as BlobPart[]).arrayBuffer())
+  const {file}=await s.run('download',{format}) as {file:Blob}
+  return new Uint8Array(await file.arrayBuffer())
 }
 test('reuses a built package for repeat previews and the next download',async()=>{
   const s=new AnalysisSession()

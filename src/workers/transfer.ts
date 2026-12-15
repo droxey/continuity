@@ -17,10 +17,6 @@ export function page<T,U=T>(all:readonly T[], requested:unknown, transform:(item
   const next=offset+rows.length
   return {rows,total:all.length,nextOffset:next<all.length?next:null}
 }
-export function* transferChunks(input:Uint8Array<ArrayBuffer>) {
-  const size=limits.workerBytes-256
-  for(let start=0;start<input.length;start+=size) yield input.slice(start,start+size).buffer
-}
 export function textSlice(text:string,offset:unknown) {
   const start=Math.min(integer(offset),text.length)
   let end=Math.min(start+16000,text.length)
