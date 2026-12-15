@@ -3,7 +3,7 @@ import type {ExtractedItem,ValidationReport} from "./domain/types";
 import type {PrivacyPolicy} from "./privacy/types";
 import {AnalysisClient,type Format} from "./state/worker";
 import {availableStage,stages} from "./state/stages";
-import {Dialog} from "./ui/common";
+import {Busy,Dialog} from "./ui/common";
 import {ImportView} from "./ui/import/Import";
 import {Validation} from "./ui/import/Validation";
 import {Privacy} from "./ui/review/Privacy";
@@ -37,7 +37,7 @@ export default function App() {
   const [version,setVersion]=useState(0);
   const [receipts,setReceipts]=useState<Record<string,JevReceipt>>({});
   const [busy,setBusy]=useState("");
-  const [progress,setProgress]=useState<number|null>(null);
+  const [progress,setProgress]=useState<{percent:number,read?:number,total?:number}|null>(null);
   const [error,setError]=useState("");
   const [status,setStatus]=useState("");
   const [source,setSource]=useState<SourceView|null>(null);
@@ -70,7 +70,7 @@ export default function App() {
   function intake(files?:File[]) {
     reset();
     void run("Reading and validating locally…",async current=>{
-      await client.call(files?"import":"sample",files?{files}:{},percent=>{try{current();setProgress(percent);}catch{/* A newer operation replaced this import. */}});
+      await client.call(files?"import":"sample",files?{files}:{},(percent,size)=>{try{current();setProgress({percent,...size});}catch{/* A newer operation replaced this import. */}});
       current();
       const result=await client.call<ValidationReport>("validate");
       current();setReport(result);setStage(1);
@@ -118,7 +118,7 @@ export default function App() {
       <div className="content"><div className="eyebrow">Step {String(stage+1).padStart(2,"0")} <span>/ 05</span></div>
         <h1 ref={heading} tabIndex={-1}>{headings[stage]}</h1><p className="lede">{descriptions[stage]}</p>
         {error&&<div className="error" role="alert">{error}</div>}
-        {busy&&<div className="busy"><span role="status">{busy}</span>{progress!==null&&<progress max={100} value={progress} aria-label="Bytes read">{progress}%</progress>}<button className="quiet" onClick={()=>reset("Cancelled. Choose an export to start again.")}>Cancel</button></div>}
+        {busy&&<Busy label={busy} percent={progress?.percent??null} read={progress?.read} total={progress?.total} onCancel={()=>reset("Cancelled. Choose an export to start again.")}/>}
         <div role="status" className={status?"notice":"sr-only"}>{status}</div>
         <fieldset className="screen" disabled={!!busy}>
           {stage===0&&<ImportView onImport={intake} onSample={()=>intake()} busy={!!busy}/>}
