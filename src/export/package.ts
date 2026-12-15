@@ -3,6 +3,7 @@ import { categories, type ExtractedItem, type SourceText } from '../domain/types
 import { catalog, privacyFingerprint, projectPrivacy, scanPrivacy, type PrivacyPolicy } from '../privacy';
 
 export interface PackageOptions {
+  /** Original sources. Item text and spans refer to their privacy projection, as the review builds them. */
   sources: readonly SourceText[];
   items: readonly ExtractedItem[];
   policy: PrivacyPolicy;
@@ -106,7 +107,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
   const selected = items.filter(item=>item.included);
   const selectedIds=new Map(selected.map((item,index)=>[item.id,'I'+String(index+1).padStart(4,'0')]));
   if(selectedIds.size!==selected.length && selected.some(item=>item.relationship)) throw new Error('Related items have ambiguous identifiers.');
-  const {evidence,cite} = evidenceIndex(sources,projection.projectText);
+  const {evidence,cite} = evidenceIndex(projection.sources,projection.projectText);
   const outputItems = selected.map((item,index)=>{
     if (!item.sourceIds.length || !categories.includes(item.category))
       throw new Error('Each selected item needs a known category and a source.');

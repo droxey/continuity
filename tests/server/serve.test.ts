@@ -91,14 +91,25 @@ it('rejects production requests without a trusted HTTPS proxy scheme before auth
 });
 it('allows only matching Jev bearer tokens to reach the classify and evaluate handlers',async()=>{
   const calls=[];
-  const env={NODE_ENV:'production',APP_ORIGIN:'https://continuity.example.test',APP_BASIC_AUTH_USER:'synthetic-user',APP_BASIC_AUTH_PASSWORD:'synthetic-password',APP_ACCESS_TOKEN:'synthetic-app-access-token'};
+  const env={NODE_ENV:'production',APP_ORIGIN:'https://continuity.example.test',APP_BASIC_AUTH_USER:'synthetic-user',APP_BASIC_AUTH_PASSWORD:'synthetic-password',APP_ACCESS_TOKEN:'synthetic-app-access-token-32-chars'};
   const gateway={status:()=>({available:true}),handle:async(_req,path)=>{calls.push(path);return {available:true};}};
   const url=await app(env,gateway);
-  const options={method:'POST',headers:{Authorization:'Bearer synthetic-app-access-token','Content-Type':'application/json',Host:'continuity.example.test',Origin:'https://continuity.example.test','X-Forwarded-Proto':'https'},body:'{}'};
+  const options={method:'POST',headers:{Authorization:'Bearer synthetic-app-access-token-32-chars','Content-Type':'application/json',Host:'continuity.example.test',Origin:'https://continuity.example.test','X-Forwarded-Proto':'https'},body:'{}'};
   for(const path of ['/api/jev/classify','/api/jev/evaluate'])
     expect((await requestWithHost(url,path,options)).status).toBe(200);
   expect(calls).toEqual(['/api/jev/classify','/api/jev/evaluate']);
   expect((await requestWithHost(url,'/api/jev/classify',{...options,headers:{...options.headers,Authorization:'Bearer wrong'}})).status).toBe(401);
-  expect((await requestWithHost(url,'/api/jev/status',{headers:{Host:'continuity.example.test',Authorization:'Bearer synthetic-app-access-token','X-Forwarded-Proto':'https'}})).status).toBe(401);
+  expect((await requestWithHost(url,'/api/jev/status',{headers:{Host:'continuity.example.test',Authorization:'Bearer synthetic-app-access-token-32-chars','X-Forwarded-Proto':'https'}})).status).toBe(401);
   expect((await requestWithHost(url,'/api/jev/evaluate',{method:'POST',headers:{Host:'continuity.example.test',Origin:'https://continuity.example.test','Content-Type':'application/json','X-Forwarded-Proto':'https'},body:'{}'})).status).toBe(401);
+});
+it('requires Basic Auth on Jev routes when the bearer token is shorter than 32 characters',async()=>{
+  for(const token of ['a','synthetic-app-access-token-31ch']) {
+    const calls=[];
+    const env={NODE_ENV:'production',APP_ORIGIN:'https://continuity.example.test',APP_BASIC_AUTH_USER:'synthetic-user',APP_BASIC_AUTH_PASSWORD:'synthetic-password',APP_ACCESS_TOKEN:token};
+    const gateway={status:()=>({available:true}),handle:async(_req,path)=>{calls.push(path);return {available:true};}};
+    const url=await app(env,gateway);
+    const response=await requestWithHost(url,'/api/jev/classify',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Host:'continuity.example.test',Origin:'https://continuity.example.test','X-Forwarded-Proto':'https'},body:'{}'});
+    expect(response.status).toBe(401);
+    expect(calls).toEqual([]);
+  }
 });
