@@ -1,6 +1,6 @@
 import type { Limits } from '../domain/types'
 const enc = new TextEncoder()
-const syntax = () => new Error('Invalid JSON. Choose an unmodified ChatGPT conversation export.')
+const syntax = () => new Error('Invalid JSON. Choose an unmodified conversation export.')
 
 /** Validate JSON tokens and key uniqueness before allocating the full object graph. */
 export function parseBounded(text: string, limits: Limits, budget: { values: number }): unknown {

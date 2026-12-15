@@ -3,6 +3,7 @@ import type {AnalysisClient,Page} from "../../state/worker";
 import {useRead} from "../../state/useRead";
 import type {ValidationReport,Issue,FileEntry} from "../../domain/types";
 import {Arrow, bytes,Pagination} from "../common";
+import {providerNames} from "../../core/providers/types";
 export function Validation({client,report,acknowledged,onAcknowledge,onNext,onSource,onReplace}:{
   client:AnalysisClient,report:ValidationReport,acknowledged:boolean,onAcknowledge:(v:boolean)=>void,onNext:()=>void,onSource:(id:string)=>void,onReplace:()=>void
 }) {
@@ -15,6 +16,7 @@ export function Validation({client,report,acknowledged,onAcknowledge,onNext,onSo
   return <>
     <section className="metric-grid" aria-label="Export inventory">{metrics.map(([label,n])=><div key={label}><strong>{n.toLocaleString()}</strong><span>{label}</span></div>)}</section>
     <section className="panel"><header className="panel-title"><h2>Validation findings</h2><span className="label">{report.issueCount+" reported "+(report.issueCount===1?"issue":"issues")}</span></header>
+      {report.provider&&<p>Detected export: {providerNames[report.provider]}.</p>}
       {issues.error&&<p role="alert">{issues.error}</p>}
       {report.issueCount===0?<p>No structural issues were reported.</p>:<ul className="rows">{(issues.value?.rows??[]).map((issue,i)=><li key={i}><div>
         <span className={'label '+(issue.level==='error'?'danger':'')}>{issue.level}</span><p>{issue.detail}</p></div>

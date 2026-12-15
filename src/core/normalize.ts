@@ -1,5 +1,8 @@
 import { limits, type Counts, type ImportBundle, type Issue, type Limits, type SourceRef, type SourceText } from '../domain/types'
 import { digest, type Intake, type Row } from './import'
+import { detectRecord } from './providers/detect'
+import { emitLinear, type EmitState } from './providers/emit'
+import { providerNames, type ProviderId } from './providers/types'
 
 type ObjectValue = Record<string, unknown>
 export const object = (v: unknown): v is ObjectValue => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -8,7 +11,7 @@ interface NodeRecord { raw: ObjectValue; parent: string | null; children: Set<st
 // A digest of the serialized record replaces a retained copy, so duplicate checks stay small.
 interface SeenRecord { hash: string; sources: string[] }
 
-/** Normalize ChatGPT conversation records one at a time, so a large export never sits in memory whole. */
+/** Normalize conversation records one at a time. */
 export class Normalizer {
   private issues:Issue[]=[]
   private sources:SourceText[]=[]
@@ -17,8 +20,9 @@ export class Normalizer {
   private seen=new Map<string,SeenRecord>()
   private fileLabels=new Map<string,string>()
   private edges=0
-  private units=0
+  private units={value:0}
   private blocked=false
+  private provider:ProviderId|undefined
   constructor(private caps:Limits=limits) {}
   inventory(files:readonly {name:string}[]) {
     this.counts.files=files.length
@@ -34,7 +38,16 @@ export class Normalizer {
     const value=row.value
     const recordLabel=`${fileLabels.get(row.file)}, record ${row.index+1}`
     const problem = (code:string, detail:string) => issue('error',code,`${recordLabel}. ${detail}`)
-    if (!object(value) || !object(value.mapping)) { problem('mapping','Expected a conversation with a mapping object.'); return }
+    const detected=detectRecord(value)
+    if (detected && this.provider && detected!==this.provider) { problem('mixed-providers',`This ${providerNames[detected]} record is in a ${providerNames[this.provider]} dataset. Import one provider at a time.`); return }
+    this.provider??=detected??undefined
+    if (detected && detected!=='chatgpt') {
+      const linear:EmitState={caps,counts,sources,refs,seen,units:this.units,issue}
+      await emitLinear(linear,detected,row,fileLabels.get(row.file)!)
+      return
+    }
+    if (!detected && Array.isArray(value)) { problem('format','This session log is not a recognized Claude Code or Codex CLI log.'); return }
+    if (!object(value) || !object(value.mapping)) { problem('mapping','Expected a ChatGPT mapping, a Claude chat_messages list or a Grok responses list.'); return }
     const id=value.id??value.conversation_id
     if (!stringId(id) || (value.id!=null && value.conversation_id!=null && value.id!==value.conversation_id)) {
       problem('identity','The conversation identifiers are missing or inconsistent.'); return
@@ -123,10 +136,10 @@ export class Normalizer {
       for (const [part,text] of parts.entries()) {
         if(typeof text!=='string') {counts.opaque++; continue}
         if(!text.trim()) continue
-        this.units+=text.length
-        if(++counts.sources>caps.parts || this.units>caps.textUnits) throw new Error('Text part or retained text limit exceeded.')
+        this.units.value+=text.length
+        if(++counts.sources>caps.parts || this.units.value>caps.textUnits) throw new Error('Text part or retained text limit exceeded.')
         const sid=`S${counts.sources}`
-        const ref={file:row.file,recordIndex:row.index,conversationId:id,nodeId:key,messageId:stringId(messageId)?messageId:null,part}
+        const ref={file:row.file,recordIndex:row.index,conversationId:id,nodeId:key,messageId:stringId(messageId)?messageId:null,part,provider:'chatgpt' as const}
         refs.set(sid,[ref])
         sources.push({id:sid,text,role,branch,conversation,node:n.label,parent:n.parent===null?null:mapping.get(n.parent)?.label??null,part,file:fileLabels.get(row.file)!,time})
         sourceIds.push(sid)
@@ -138,7 +151,7 @@ export class Normalizer {
     const issues=[...intake.issues,...this.issues]
     if(!counts.conversations) issues.push({level:'warning',code:'empty-export',detail:'The selected dataset contains no supported conversations.'})
     if(counts.opaque) issues.push({level:'warning',code:'opaque',detail:'Attachments and unsupported content were excluded from inspection and export.'})
-    return {sources:this.sources,refs:this.refs,digest:intake.digest,report:{issues,files:intake.files,counts,blocked:this.blocked,issueCount:issues.length}}
+    return {sources:this.sources,refs:this.refs,digest:intake.digest,report:{issues,files:intake.files,counts,blocked:this.blocked,issueCount:issues.length,provider:this.provider}}
   }
 }
 

@@ -186,3 +186,16 @@ test('removes an email that straddles a 16,000-character excerpt edge',async()=>
   expect(exported.sources.length).toBeGreaterThan(0)
   expect(JSON.stringify(exported)).not.toMatch(/person\.q|@exa/)
 })
+
+test('reviews a Grok export end to end and names the provider in the package',async()=>{
+  const {grokExport}=await import('../../tests/core/fixtures/providers')
+  const s=new AnalysisSession()
+  await s.run('import',{files:[jsonFile('prod-grok-backend.json',grokExport())]})
+  expect(await s.run('validate')).toMatchObject({provider:'grok',blocked:false})
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const rows=(await s.run('items') as {rows:{id:string;text:string}[]}).rows
+  expect(rows.map(row=>row.text).join(' ')).toMatch(/pilot/)
+  const preview=await s.run('packagePreview',{format:'markdown'}) as {excerpt:string;manifest:{sourceProvider:string}}
+  expect(preview.manifest.sourceProvider).toBe('grok')
+  expect(preview.excerpt).toContain('Source export: Grok.')
+})
