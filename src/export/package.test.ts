@@ -4,6 +4,11 @@ import type {ExtractedItem,SourceText} from '../domain/types';
 import type {PrivacyPolicy} from '../privacy';
 import {buildContinuityPackage} from './package';
 
+type Built=Awaited<ReturnType<typeof buildContinuityPackage>>;
+const decode=(bytes:Uint8Array)=>new TextDecoder().decode(bytes);
+const bytesOf=async(result:Built)=>new Uint8Array(await result.file.arrayBuffer());
+const textOf=async(result:Built)=>decode(await bytesOf(result));
+
 const source=(id:string,time:number|null):SourceText=>({
   id,text:`Source text ${id}.`,role:'user',branch:'active',conversation:'conversation-1',
   node:id,part:0,parent:null,file:'conversations.json',time,
@@ -16,11 +21,11 @@ const item=(id:string):ExtractedItem=>({
 test('keeps exact ChatGPT timestamps in JSON evidence and dates Markdown citations in UTC',async()=>{
   const options={sources:[source('timed',1704067200.125)],items:[item('timed')],policy:{},removal:false} as const;
   const json=await buildContinuityPackage({...options,format:'json'});
-  const evidence=JSON.parse(new TextDecoder().decode(json.bytes)).sources[0];
+  const evidence=JSON.parse(await textOf(json)).sources[0];
   expect(evidence.time).toBe(1704067200.125);
 
   const markdown=await buildContinuityPackage({...options,format:'markdown'});
-  const text=new TextDecoder().decode(markdown.bytes);
+  const text=await textOf(markdown);
   expect(text).toContain('Sources: S0001 (Source date (UTC, ISO 8601): 2024-01-01T00:00:00.125Z).');
   expect(text).toContain('Branch: active. Source date (UTC, ISO 8601): 2024-01-01T00:00:00.125Z.');
 });
@@ -28,11 +33,11 @@ test('keeps exact ChatGPT timestamps in JSON evidence and dates Markdown citatio
 test('leaves unknown source time null in JSON and labels it unknown in Markdown',async()=>{
   const options={sources:[source('untimed',null)],items:[item('untimed')],policy:{},removal:false} as const;
   const json=await buildContinuityPackage({...options,format:'json'});
-  const evidence=JSON.parse(new TextDecoder().decode(json.bytes)).sources[0];
+  const evidence=JSON.parse(await textOf(json)).sources[0];
   expect(evidence.time).toBeNull();
 
   const markdown=await buildContinuityPackage({...options,format:'markdown'});
-  const text=new TextDecoder().decode(markdown.bytes);
+  const text=await textOf(markdown);
   expect(text).toContain('Sources: S0001 (Source date (UTC, ISO 8601): unknown).');
   expect(text).toContain('Branch: active. Source date (UTC, ISO 8601): unknown.');
   expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
@@ -46,8 +51,8 @@ test('includes review provenance in standalone and ZIP Markdown',async()=>{
   } as const;
   const markdown=await buildContinuityPackage({...options,format:'markdown'});
   const zip=await buildContinuityPackage({...options,format:'zip'});
-  const markdownText=new TextDecoder().decode(markdown.bytes);
-  const zippedMarkdown=new TextDecoder().decode(unzipSync(zip.bytes)['continuity.md']);
+  const markdownText=await textOf(markdown);
+  const zippedMarkdown=new TextDecoder().decode(unzipSync(await bytesOf(zip))['continuity.md']);
 
   expect(markdownText).toContain('Method: user edit. Decision status: unconfirmed.');
   expect(zippedMarkdown).toBe(markdownText);
@@ -68,16 +73,15 @@ const protectedItem:ExtractedItem={
 const removalPolicy:PrivacyPolicy={
   terms:[{value:protectedTerm,category:'PD-002',decision:{action:'remove'}}],
 };
-const decode=(bytes:Uint8Array)=>new TextDecoder().decode(bytes);
 
 test('removes a protected term from final JSON, Markdown, and every ZIP member',async()=>{
   const options={sources:[protectedSource],items:[protectedItem],policy:removalPolicy,removal:true} as const;
   const json=await buildContinuityPackage({...options,format:'json'});
   const markdown=await buildContinuityPackage({...options,format:'markdown'});
   const zip=await buildContinuityPackage({...options,format:'zip'});
-  const jsonText=decode(json.bytes);
-  const markdownText=decode(markdown.bytes);
-  const members=unzipSync(zip.bytes);
+  const jsonText=await textOf(json);
+  const markdownText=await textOf(markdown);
+  const members=unzipSync(await bytesOf(zip));
 
   expect(Object.keys(members).sort()).toEqual(['continuity.json','continuity.md','manifest.json']);
   for (const text of [jsonText,markdownText,...Object.values(members).map(decode)]) {
@@ -100,3 +104,54 @@ test.each(['json','markdown','zip'] as const)(
     })).rejects.toThrow(/privacy replacement still contains a protected value/i);
   },
 );
+
+const many=(n:number)=>{
+  const sources=Array.from({length:n},(_,i)=>({...source(`s${i}`,i%2?null:1704067200+i),text:`Source text s${i} "quoted" \u{1F600}.`}));
+  const items=sources.map((s,i)=>({...item(s.id),text:s.text,category:i%3?'knowledge':'instructions',
+    spans:[{sourceId:s.id,start:0,end:s.text.length}]} as ExtractedItem));
+  return {sources,items,policy:{},removal:false} as const;
+};
+
+test('writes the same files whatever the chunk size',async()=>{
+  const options=many(40);
+  for (const format of ['json','markdown'] as const) {
+    const whole=await textOf(await buildContinuityPackage({...options,format}));
+    for (const chunkChars of [1,7,500]) expect(await textOf(await buildContinuityPackage({...options,format,chunkChars}))).toBe(whole);
+  }
+  const json=await textOf(await buildContinuityPackage({...options,format:'json'}));
+  expect(json).toBe(JSON.stringify(JSON.parse(json),null,2)+'\n');
+  expect(JSON.parse(json).items).toHaveLength(40);
+  const markdown=await textOf(await buildContinuityPackage({...options,format:'markdown'}));
+  const members=unzipSync(await bytesOf(await buildContinuityPackage({...options,format:'zip',chunkChars:7})));
+  expect(decode(members['continuity.json'])).toBe(json);
+  expect(decode(members['continuity.md'])).toBe(markdown);
+  expect(JSON.parse(decode(members['manifest.json']))).toEqual(JSON.parse(json).manifest);
+});
+
+test('writes empty item and source lists like JSON.stringify',async()=>{
+  const json=await textOf(await buildContinuityPackage({sources:[],items:[],policy:{},removal:false,format:'json',chunkChars:3}));
+  expect(json).toBe(JSON.stringify(JSON.parse(json),null,2)+'\n');
+  expect(json).toContain('"items": []');
+});
+
+test('returns a bounded excerpt of one member without decoding the whole file',async()=>{
+  const options=many(40);
+  const markdown=await textOf(await buildContinuityPackage({...options,format:'markdown'}));
+  const result=await buildContinuityPackage({...options,format:'zip',chunkChars:50,excerpt:{member:'continuity.md',offset:100,length:300}});
+  expect(result.excerpt).toEqual({text:markdown.slice(100,400),offset:100,total:markdown.length});
+  expect(result.size).toBe((await bytesOf(result)).length);
+});
+
+test('finds a protected value written across two chunks',async()=>{
+  const sourceText='Plain words before the term.';
+  const sources:SourceText[]=[{...source('p',null),text:sourceText,conversation:'Moonlit',file:'Cartographer.json'}];
+  const items:ExtractedItem[]=[{...item('p'),text:sourceText,spans:[{sourceId:'p',start:0,end:sourceText.length}]}];
+  const policy:PrivacyPolicy={terms:[{value:'Moonlit Cartographer',category:'PD-002',decision:{action:'remove'}}]};
+  const options={sources,items,policy,removal:true};
+  // Each value is safe alone. The package must still scan text across chunk edges.
+  const {projectPrivacy}=await import('../privacy');
+  const check=projectPrivacy(options.sources,options.policy,true).safetyCheck();
+  check('... Moonlit Carto');
+  expect(()=>check('grapher ...')).toThrow(/protected value/);
+  for (const chunkChars of [1,5,1000]) await buildContinuityPackage({...options,format:'markdown',chunkChars});
+});

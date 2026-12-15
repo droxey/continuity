@@ -1,4 +1,4 @@
-import { zipSync } from 'fflate';
+import { Zip, ZipDeflate } from 'fflate';
 import { categories, type ExtractedItem, type SourceText } from '../domain/types';
 import { catalog, privacyFingerprint, projectPrivacy, scanPrivacy, type PrivacyPolicy } from '../privacy';
 import { providerNames, type ProviderId } from '../core/providers/types';
@@ -12,8 +12,63 @@ export interface PackageOptions {
   format: 'markdown' | 'json' | 'zip';
   excludedCount?: number;
   omissions?: {excludedReviewItems:number;unclassifiedPassages:number;opaqueContent:number;unselectedFiles:number};
+  /** Characters buffered before a chunk is scanned and encoded. Tests set it low to cross chunk edges. */
+  chunkChars?: number;
+  /** Return this character window of one member, so a preview never decodes the whole file. */
+  excerpt?: {member:string;offset:number;length:number};
   /** The export format the sources came from. */
   provider?: ProviderId;
+}
+
+const defaultChunkChars = 4 * 1024 ** 2;
+type Excerpt = {text:string;offset:number;total:number};
+
+/** Buffers text, scans each chunk, then encodes it, so no file ever exists as one string. */
+class TextOut {
+  private pending:string[]=[];
+  private chars=0;
+  private total=0;
+  private window='';
+  constructor(private size:number, private check:(text:string)=>void, private emit:(bytes:Uint8Array,final:boolean)=>void,
+    private wanted?:{offset:number;length:number}) {}
+  write(text:string) {
+    this.pending.push(text);
+    this.chars+=text.length;
+    if (this.chars>=this.size) this.flush(false);
+  }
+  private flush(final:boolean) {
+    const text=this.pending.join('');
+    this.pending=[]; this.chars=0;
+    this.check(text);
+    if (this.wanted) {
+      const from=Math.max(this.wanted.offset,this.total), to=Math.min(this.wanted.offset+this.wanted.length,this.total+text.length);
+      if (from<to) this.window+=text.slice(from-this.total,to-this.total);
+    }
+    this.total+=text.length;
+    this.emit(utf8.encode(text),final);
+  }
+  end():Excerpt|undefined {
+    this.flush(true);
+    return this.wanted && {text:this.window,offset:Math.min(this.wanted.offset,this.total),total:this.total};
+  }
+}
+
+/** Collects output bytes into a Blob in batches, so the browser can move them out of the worker's heap. */
+class FileParts {
+  private blobs:Blob[]=[];
+  private parts:Uint8Array<ArrayBuffer>[]=[];
+  private pending=0;
+  size=0;
+  push(bytes:Uint8Array) {
+    // Copy only a view into a larger buffer, so a Blob part never pins unrelated memory.
+    const own=bytes.byteOffset===0 && bytes.byteLength===bytes.buffer.byteLength && bytes.buffer instanceof ArrayBuffer
+      ? bytes as Uint8Array<ArrayBuffer> : new Uint8Array(bytes);
+    this.parts.push(own);
+    this.pending+=own.length; this.size+=own.length;
+    if (this.pending>=64*1024**2) this.batch();
+  }
+  private batch() { if (this.parts.length) this.blobs.push(new Blob(this.parts)); this.parts=[]; this.pending=0; }
+  finish(type:string) { this.batch(); return {file:new Blob(this.blobs,{type}),size:this.size}; }
 }
 
 const utf8 = new TextEncoder();
@@ -146,50 +201,84 @@ export async function buildContinuityPackage(options:PackageOptions) {
     remainingFindings:residuals.length,
     instructionReuse:outputItems.filter(i=>i.category==='instructions').map(i=>({id:i.id,approvedForReuse:i.approvedForReuse})),
   };
-  const document={manifest,items:outputItems,sources:evidence};
-  const json=JSON.stringify(document,null,2)+'\n';
   const manifestJson=JSON.stringify(manifest,null,2)+'\n';
-  const lines=[
-    '# Continuity package','',scope,'',
-    'Source export: '+(manifest.sourceProvider ? providerNames[manifest.sourceProvider] : 'unreported')+'.','',
-    'Personal-data removal is '+(removal?'on.':'off.'),'',
-    'Policy fingerprint: `'+manifest.policyFingerprint+'`.','',
-    'Catalog coverage: '+localPatternCategories+' local pattern categories and '+manifest.coverage.manualCategories+' manual categories.','',
-    'Included items: '+manifest.itemCount+'. Source records: '+manifest.sourceCount+'.',
-    ...(counts ? ['Excluded review items: '+counts.excludedReviewItems+'. Unclassified passages: '+counts.unclassifiedPassages+'.',
-      'Opaque content entries: '+counts.opaqueContent+'. Unselected files: '+counts.unselectedFiles+'.'] : ['Omission counts: unreported.']),
-    'Remaining pattern or custom-term matches: '+manifest.remainingFindings+'.','',
-  ];
   const sections:[string,typeof outputItems][]=[
     ['Approved reusable instructions',outputItems.filter(i=>i.approvedForReuse)],
     ['Instruction evidence',outputItems.filter(i=>i.category==='instructions' && !i.approvedForReuse)],
     ['Included items',outputItems.filter(i=>i.category!=='instructions')],
   ];
-  for (const [heading,section] of sections) {
-    lines.push('## '+heading,'');
-    if (!section.length) lines.push('None.','');
-    for (const item of section) {
-      const citations=[...new Set([...item.sourceIds,...item.evidenceIds])]
-        .map(id=>`${id} (Source date (UTC, ISO 8601): ${utcDate(evidenceById.get(id)?.time ?? null)})`).join(', ');
-      lines.push('### '+item.id+' ('+item.category+')','',
-        'Sources: '+citations+'. Speaker: '+item.role+'. Branch: '+item.branch+'.'+(item.edited?' Edited in review.':'')+(item.reviewed?' Reviewed by user.':' Awaiting review.')+' Method: '+item.method+'.'+(item.decisionStatus?' Decision status: '+item.decisionStatus+'.':'')+(item.relationship?' User marked: '+item.relationship.kind+' '+item.relationship.targetId+'.':''),'',
-        quoteText(item.text),'');
-    }
-  }
-  lines.push('## Source evidence','');
-  for (const s of evidence) lines.push('### '+s.id,'',
-    s.file+', conversation '+s.conversation+', node '+s.node+', part '+(s.part ?? 'unknown')+'. Speaker: '+s.role+'. Branch: '+s.branch+'. Source date (UTC, ISO 8601): '+utcDate(s.time)+'.','',
-    quoteText(s.text),'');
-  const markdown=lines.join('\n');
-  // Recheck entire serialized artifacts, including all structural/metadata fields. If an
-  // approved private term occurs in our fixed format itself, fail closed and explain it.
-  for (const text of format==='zip' ? [json,manifestJson,markdown] : [format==='json'?json:markdown])
-    projection.assertSafe(text);
 
-  if (format==='json') return {bytes:utf8.encode(json),filename:'continuity.json',mime:'application/json',manifest};
-  if (format==='markdown') return {bytes:utf8.encode(markdown),filename:'continuity.md',mime:'text/markdown',manifest};
+  // Same text as JSON.stringify({manifest,items,sources},null,2)+'\n', written one record at a time.
+  function writeJson(out:TextOut) {
+    const nested=(value:unknown,pad:string)=>JSON.stringify(value,null,2).replace(/\n/g,'\n'+pad);
+    out.write('{\n  "manifest": '+nested(manifest,'  '));
+    for (const [key,list] of [['items',outputItems],['sources',evidence]] as const) {
+      if (!list.length) { out.write(',\n  "'+key+'": []'); continue; }
+      out.write(',\n  "'+key+'": [');
+      list.forEach((entry,index)=>out.write((index?',':'')+'\n    '+nested(entry,'    ')));
+      out.write('\n  ]');
+    }
+    out.write('\n}\n');
+  }
+  // Same text as joining every line with '\n'.
+  function writeMarkdown(out:TextOut) {
+    let first=true;
+    const line=(...lines:string[])=>{ for (const text of lines) { out.write(first?text:'\n'+text); first=false; } };
+    line('# Continuity package','',scope,'',
+      'Source export: '+(manifest.sourceProvider ? providerNames[manifest.sourceProvider] : 'unreported')+'.','',
+      'Personal-data removal is '+(removal?'on.':'off.'),'',
+      'Policy fingerprint: `'+manifest.policyFingerprint+'`.','',
+      'Catalog coverage: '+localPatternCategories+' local pattern categories and '+manifest.coverage.manualCategories+' manual categories.','',
+      'Included items: '+manifest.itemCount+'. Source records: '+manifest.sourceCount+'.',
+      ...(counts ? ['Excluded review items: '+counts.excludedReviewItems+'. Unclassified passages: '+counts.unclassifiedPassages+'.',
+        'Opaque content entries: '+counts.opaqueContent+'. Unselected files: '+counts.unselectedFiles+'.'] : ['Omission counts: unreported.']),
+      'Remaining pattern or custom-term matches: '+manifest.remainingFindings+'.','');
+    for (const [heading,section] of sections) {
+      line('## '+heading,'');
+      if (!section.length) line('None.','');
+      for (const item of section) {
+        const citations=[...new Set([...item.sourceIds,...item.evidenceIds])]
+          .map(id=>`${id} (Source date (UTC, ISO 8601): ${utcDate(evidenceById.get(id)?.time ?? null)})`).join(', ');
+        line('### '+item.id+' ('+item.category+')','',
+          'Sources: '+citations+'. Speaker: '+item.role+'. Branch: '+item.branch+'.'+(item.edited?' Edited in review.':'')+(item.reviewed?' Reviewed by user.':' Awaiting review.')+' Method: '+item.method+'.'+(item.decisionStatus?' Decision status: '+item.decisionStatus+'.':'')+(item.relationship?' User marked: '+item.relationship.kind+' '+item.relationship.targetId+'.':''),'',
+          quoteText(item.text),'');
+      }
+    }
+    line('## Source evidence','');
+    for (const s of evidence) line('### '+s.id,'',
+      s.file+', conversation '+s.conversation+', node '+s.node+', part '+(s.part ?? 'unknown')+'. Speaker: '+s.role+'. Branch: '+s.branch+'. Source date (UTC, ISO 8601): '+utcDate(s.time)+'.','',
+      quoteText(s.text),'');
+  }
+
+  // Every member is scanned as written, with each chunk checked against the end of the one before.
+  // If an approved private term occurs in our fixed format itself, fail closed and explain it.
+  const file=new FileParts();
+  const chunkChars=options.chunkChars ?? defaultChunkChars;
+  let excerpt:Excerpt|undefined;
+  const member=(name:string,write:(out:TextOut)=>void,emit:(bytes:Uint8Array,final:boolean)=>void)=>{
+    const wanted=options.excerpt?.member===name ? options.excerpt : undefined;
+    const out=new TextOut(chunkChars,projection.safetyCheck(),emit,wanted);
+    write(out);
+    const shown=out.end();
+    if (shown) excerpt=shown;
+  };
+  const writers={'continuity.json':writeJson,'continuity.md':writeMarkdown,'manifest.json':(out:TextOut)=>out.write(manifestJson)};
+  if (format==='json' || format==='markdown') {
+    const name=format==='json'?'continuity.json':'continuity.md';
+    member(name,writers[name],bytes=>file.push(bytes));
+    const [filename,mime]=format==='json'?['continuity.json','application/json']:['continuity.md','text/markdown'];
+    return {...file.finish(mime),filename,mime,manifest,excerpt};
+  }
   if (format!=='zip') throw new Error('Choose a supported export format.');
-  const members={'continuity.json':utf8.encode(json),'continuity.md':utf8.encode(markdown),'manifest.json':utf8.encode(manifestJson)};
-  const archive=zipSync(members,{level:3,mtime:new Date('2000-01-01T12:00:00Z')});
-  return {bytes:new Uint8Array(archive), filename:'continuity.zip',mime:'application/zip',manifest};
+  let failure:Error|undefined;
+  const zip=new Zip((error,bytes)=>{ if (error) failure??=error; else file.push(bytes); });
+  for (const [name,write] of Object.entries(writers)) {
+    const entry=new ZipDeflate(name,{level:3});
+    entry.mtime=new Date('2000-01-01T12:00:00Z');
+    zip.add(entry);
+    member(name,write,(bytes,final)=>entry.push(bytes,final));
+  }
+  zip.end();
+  if (failure) throw failure;
+  return {...file.finish('application/zip'),filename:'continuity.zip',mime:'application/zip',manifest,excerpt};
 }

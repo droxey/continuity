@@ -110,8 +110,23 @@ export function projectPrivacy(sources: readonly SourceText[], policy: PrivacyPo
     if (removal && apply(text).changed)
       throw new Error('The finished file contains a protected value. Change the conflicting term or replacement before export.');
   }
+  /**
+   * Check a file written in pieces. Each piece is checked together with the end of the text before it,
+   * so a protected value that spans two pieces is still found. Local patterns are bounded well below
+   * the overlap; private terms are covered by adding the longest one.
+   */
+  function safetyCheck() {
+    const overlap = 8192 + index.longest;
+    let tail = '';
+    return (text:string) => {
+      if (!removal) return;
+      const window = tail + text;
+      assertSafe(window);
+      tail = window.slice(-overlap);
+    };
+  }
   return {
     sources:sources.map(source=>({...source,text:projectText(source.text)})),
-    findings,projectText,assertSafe,
+    findings,projectText,assertSafe,safetyCheck,
   };
 }

@@ -1,13 +1,12 @@
-import {unzipSync} from 'fflate'
 import {streamExport,type Progress} from '../core/import'
 import {Normalizer,object} from '../core/normalize'
 import {sampleFile} from '../core/sample'
-import type {ImportBundle,SourceText} from '../domain/types'
+import {limits,type ImportBundle,type SourceText} from '../domain/types'
 import {buildContinuityPackage} from '../export'
 import {decisionFor,privacyFingerprint,projectPrivacy,scanPrivacy,type PrivacyPolicy} from '../privacy'
 import {Review} from './review'
 import {packet,validateReceipt} from './jev'
-import {integer,page,textSlice,transferChunks} from './transfer'
+import {integer,page,textSlice} from './transfer'
 export {page,transferChunks} from './transfer'
 
 type Fields=Record<string,unknown>
@@ -148,24 +147,26 @@ export class AnalysisSession {
     if(op==='receipt') return {receipt:this.receipts.get(String(fields.itemId))??null}
     if(op==='download'||op==='packagePreview') {
       const format=formatOf(fields.format)
-      const result=await buildContinuityPackage({format,items:review.items,sources:bundle.sources,policy:confirmed.policy,removal:confirmed.removal,
+      const member=format==='zip'
+        ? (['continuity.json','continuity.md','manifest.json'].includes(String(fields.member))?String(fields.member):'continuity.json')
+        : format==='markdown'?'continuity.md':'continuity.json'
+      const excerpt=op==='packagePreview'?{member,offset:integer(fields.offset),length:8000}:undefined
+      const result=await buildContinuityPackage({format,excerpt,items:review.items,sources:bundle.sources,policy:confirmed.policy,removal:confirmed.removal,
         excludedCount:report.counts.opaque+report.files.filter(f=>!f.selected).length,
         provider:bundle.report.provider,
         omissions:{excludedReviewItems:review.items.filter(item=>!item.included).length,unclassifiedPassages:review.unclassifiedTotal,
           opaqueContent:report.counts.opaque,unselectedFiles:report.files.filter(f=>!f.selected).length}})
       if(op==='packagePreview') {
-        const member=['continuity.json','continuity.md','manifest.json'].includes(String(fields.member))?String(fields.member):'continuity.json'
-        const bytes=format==='zip'?unzipSync(result.bytes,{filter:f=>f.name===member})[member]:result.bytes
-        const full=new TextDecoder().decode(bytes)
-        const offset=Math.min(integer(fields.offset),full.length),next=Math.min(full.length,offset+8000)
-        const excerpt=full.slice(offset,next)
+        const shown=result.excerpt ?? {text:'',offset:0,total:0}
+        const next=shown.offset+shown.text.length
         const {instructionReuse,...counts}=result.manifest
         const manifest={...counts,approvedInstructions:instructionReuse.filter(i=>i.approvedForReuse).length}
-        return {filename:result.filename,mime:result.mime,bytes:result.bytes.length,excerpt,offset,nextOffset:next<full.length?next:null,truncated:next<full.length,manifest}
+        return {filename:result.filename,mime:result.mime,bytes:result.size,excerpt:shown.text,offset:shown.offset,nextOffset:next<shown.total?next:null,truncated:next<shown.total,manifest}
       }
       if(!chunk) throw new Error('Download destination is unavailable.')
-      for(const bytes of transferChunks(result.bytes)) chunk(bytes)
-      return {filename:result.filename,mime:result.mime,bytes:result.bytes.length}
+      const slice=limits.workerBytes-256
+      for(let at=0;at<result.size;at+=slice) chunk(await result.file.slice(at,at+slice).arrayBuffer())
+      return {filename:result.filename,mime:result.mime,bytes:result.size}
     }
     throw new Error('Unknown local analysis request.')
   }
