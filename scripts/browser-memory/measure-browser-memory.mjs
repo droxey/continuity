@@ -76,7 +76,8 @@ try {
     await page.getByRole('button',{name:'Download package'}).click()
     const download=await pending
     const failure=await download.failure()
-    const size=failure?null:fs.statSync(await download.path()).size
+    let size=null
+    if(!failure){ size=0; for await (const part of (await download.createReadStream())) size+=part.length }
     endPhase('download-'+format)
     console.log(JSON.stringify({format,bytes:size,failure}))
     await download.delete()
@@ -94,6 +95,7 @@ try {
     isolates.set(m[2],Math.max(isolates.get(m[2])??0,+m[3]))
   const heaps=[...isolates.values()].sort((a,b)=>b-a).slice(0,3).map(Math.round)
   console.log(JSON.stringify({peakV8HeapMBByIsolate:heaps.length?heaps:'not captured (Chrome did not print --trace-gc here)'}))
+  fs.writeFileSync('browser-memory-gc.log',gcLog.split('\n').filter(l=>/Mark-Compact|Mark-Sweep/.test(l)).join('\n'))
   fs.writeFileSync('browser-memory-results.json',JSON.stringify({exportBytes:fs.statSync(exportPath).size,phases,peakV8HeapMBByIsolate:heaps},null,2))
   await browser.close().catch(()=>{}); await launched.close().catch(()=>{}); server.kill()
 }

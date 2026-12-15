@@ -37,5 +37,6 @@ jobs:
           path: |
             browser-memory-results.json
             browser-memory.log
+            browser-memory-gc.log
           if-no-files-found: ignore
           retention-days: 14
