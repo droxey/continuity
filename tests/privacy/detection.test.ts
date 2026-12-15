@@ -79,3 +79,14 @@ it('rejects unsupported categories, blank terms, excess overrides and oversized 
     {overrides:Object.fromEntries(Array.from({length:10_001},(_,i)=>[i,rule.decision]))},
   ]) expect(()=>scanPrivacy([],policy)).toThrow();
 });
+
+it('does not treat package version pins or scp-style git remotes as email addresses', () => {
+  const emails=(text:string)=>[...localMatches(text)].filter(match=>match.category==='PD-013').map(match=>match.value);
+  for (const text of ['Pin the dependency as fflate@3.4.7 in package.json.','npm i react@19.2.8 vitest@4.1.12','Use node@24.1.0 here.'])
+    expect(emails(text)).toEqual([]);
+  for (const text of ['git clone git@example.invalid:ops/api.git','git remote add origin git@code.example.com:team/site.git','deploy@host.example.invalid:~/apps'])
+    expect(emails(text)).toEqual([]);
+  expect(emails('Write to ops@example.invalid: today.')).toEqual(['ops@example.invalid']);
+  expect(emails('Mail ops@example.invalid:')).toEqual(['ops@example.invalid']);
+  expect(emails('Reach v2@release3.example.invalid soon.')).toEqual(['v2@release3.example.invalid']);
+});
