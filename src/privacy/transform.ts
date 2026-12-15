@@ -53,7 +53,20 @@ export function projectPrivacy(sources: readonly SourceText[], policy: PrivacyPo
     if (!occurred.has(fold(term.value))) add(term.value,{category:term.category,decision:term.decision,priority:2});
   }
   const index = new LiteralIndex(removal ? rules.keys() : []);
+  const shared = {rules,index};
   const aliases = new Map<string,string>();
+  const projector = textProjector(shared,policy,removal,aliases);
+  const projected = sources.map(source=>({...source,text:projector.projectText(source.text)}));
+  // Aliases after the sources, so a fork projects later text exactly as a new projection would.
+  const sourceAliases = new Map(aliases);
+  return {
+    sources:projected, findings, ...projector,
+    /** A copy that shares the scan but not aliases given to text projected after the sources. */
+    fork() { return {sources:projected, findings, ...textProjector(shared,policy,removal,new Map(sourceAliases))}; },
+  };
+}
+
+function textProjector({rules,index}:{rules:Map<string,Rule>;index:LiteralIndex}, policy:PrivacyPolicy, removal:boolean, aliases:Map<string,string>) {
   function marker(edit:Edit) {
     const {action,replacement} = edit.rule.decision;
     if (action === 'replace') return replacement?.trim() || '[removed]';
@@ -125,8 +138,5 @@ export function projectPrivacy(sources: readonly SourceText[], policy: PrivacyPo
       tail = window.slice(-overlap);
     };
   }
-  return {
-    sources:sources.map(source=>({...source,text:projectText(source.text)})),
-    findings,projectText,assertSafe,safetyCheck,
-  };
+  return {projectText,assertSafe,safetyCheck};
 }

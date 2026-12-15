@@ -155,3 +155,25 @@ test('finds a protected value written across two chunks',async()=>{
   expect(()=>check('grapher ...')).toThrow(/protected value/);
   for (const chunkChars of [1,5,1000]) await buildContinuityPackage({...options,format:'markdown',chunkChars});
 });
+
+test('writes the same files from a reused projection, even after it projected other text',async()=>{
+  const sources:SourceText[]=[{...source('p',null),text:'Moonlit Cartographer wrote this note.'}];
+  const projected='[Alias 1] wrote this note.';
+  const items:ExtractedItem[]=[
+    {...item('p'),text:projected,spans:[{sourceId:'p',start:0,end:projected.length}]},
+    {...item('p'),id:'edit',text:'Silver Heron joined later.',edited:true,spans:[{sourceId:'p',start:0,end:projected.length}]},
+  ];
+  const pseudonym={action:'pseudonym'} as const;
+  const policy:PrivacyPolicy={terms:['Moonlit Cartographer','Golden Finch','Silver Heron'].map(value=>({value,category:'PD-001',decision:pseudonym}))};
+  const {projectPrivacy}=await import('../privacy');
+  const reused=projectPrivacy(sources,policy,true);
+  // A review edit projects new text, so the projection now holds an extra alias.
+  expect(reused.projectText('Golden Finch')).toBe('[Alias 2]');
+  for (const format of ['json','markdown','zip'] as const) {
+    const fresh=await buildContinuityPackage({sources,items,policy,removal:true,format});
+    const again=await buildContinuityPackage({sources,items,policy,removal:true,format,projection:reused});
+    expect(await bytesOf(again)).toEqual(await bytesOf(fresh));
+    expect(again.manifest).toEqual(fresh.manifest);
+  }
+  expect(await textOf(await buildContinuityPackage({sources,items,policy,removal:true,format:'markdown',projection:reused}))).toContain('[Alias 2] joined later.');
+});

@@ -11,6 +11,7 @@ export {page,transferChunks} from './transfer'
 
 type Fields=Record<string,unknown>
 type Projection=ReturnType<typeof projectPrivacy>
+type Built=Awaited<ReturnType<typeof buildContinuityPackage>>
 interface Confirmed { policy:PrivacyPolicy; removal:boolean; fingerprint:string; projection:Projection }
 const formatOf=(value:unknown) => {
   if(value!=='zip' && value!=='json' && value!=='markdown') throw new Error('Choose ZIP, JSON, or Markdown.')
@@ -38,9 +39,14 @@ export class AnalysisSession {
   private drafts?:{key:string;projection:Projection}
   private receipts=new Map<string,ReturnType<typeof validateReceipt>>()
   private prepared=new Map<string,string>()
+  /** Preview replies per format, page and offset, and the newest built file. Any review change drops them. */
+  private previews=new Map<string,unknown>()
+  private built?:{format:string;result:Built}
+  private revision=0
+  private dropPackages() {this.previews.clear();this.built=undefined;this.revision++}
   private invalidate() {
     this.review=undefined;this.confirmed=undefined;this.drafts=undefined
-    this.receipts.clear();this.prepared.clear()
+    this.receipts.clear();this.prepared.clear();this.dropPackages()
   }
   private getBundle() {
     if(!this.bundle) throw new Error('Choose an export before continuing.')
@@ -112,7 +118,7 @@ export class AnalysisSession {
     }
     const confirmed=this.getConfirmed()
     if(op==='extract') {
-      this.receipts.clear();this.prepared.clear();this.review=new Review(confirmed.projection)
+      this.receipts.clear();this.prepared.clear();this.dropPackages();this.review=new Review(confirmed.projection)
       return {total:this.review.items.length,unclassified:this.review.unclassifiedTotal}
     }
     const review=this.getReview()
@@ -124,7 +130,7 @@ export class AnalysisSession {
     }
     if(op==='edit'||op==='merge'||op==='classifyUnit') {
       const result=op==='merge'?review.merge(fields.itemIds):op==='edit'?review.edit(fields.itemId,fields.patch):review.classify(fields.itemId,fields.category)
-      this.prepared.clear();this.receipts.clear()
+      this.prepared.clear();this.receipts.clear();this.dropPackages()
       return result
     }
     if(op==='packet') {
@@ -151,17 +157,31 @@ export class AnalysisSession {
         ? (['continuity.json','continuity.md','manifest.json'].includes(String(fields.member))?String(fields.member):'continuity.json')
         : format==='markdown'?'continuity.md':'continuity.json'
       const excerpt=op==='packagePreview'?{member,offset:integer(fields.offset),length:8000}:undefined
-      const result=await buildContinuityPackage({format,excerpt,items:review.items,sources:bundle.sources,policy:confirmed.policy,removal:confirmed.removal,
-        excludedCount:report.counts.opaque+report.files.filter(f=>!f.selected).length,
-        provider:bundle.report.provider,
-        omissions:{excludedReviewItems:review.items.filter(item=>!item.included).length,unclassifiedPassages:review.unclassifiedTotal,
-          opaqueContent:report.counts.opaque,unselectedFiles:report.files.filter(f=>!f.selected).length}})
+      const key=JSON.stringify([format,member,excerpt?.offset])
+      if(op==='packagePreview' && this.previews.has(key)) return this.previews.get(key)
+      let result=this.built?.format===format && op==='download' ? this.built.result : undefined
+      if(!result) {
+        // Keep one built file at a time, so a format switch never holds two packages.
+        this.built=undefined
+        const revision=this.revision
+        result=await buildContinuityPackage({format,excerpt,items:review.items,sources:bundle.sources,policy:confirmed.policy,removal:confirmed.removal,
+          projection:confirmed.projection,provider:bundle.report.provider,
+          excludedCount:report.counts.opaque+report.files.filter(f=>!f.selected).length,
+          omissions:{excludedReviewItems:review.items.filter(item=>!item.included).length,unclassifiedPassages:review.unclassifiedTotal,
+            opaqueContent:report.counts.opaque,unselectedFiles:report.files.filter(f=>!f.selected).length}})
+        if(revision===this.revision) this.built={format,result}
+      }
       if(op==='packagePreview') {
         const shown=result.excerpt ?? {text:'',offset:0,total:0}
         const next=shown.offset+shown.text.length
         const {instructionReuse,...counts}=result.manifest
         const manifest={...counts,approvedInstructions:instructionReuse.filter(i=>i.approvedForReuse).length}
-        return {filename:result.filename,mime:result.mime,bytes:result.size,excerpt:shown.text,offset:shown.offset,nextOffset:next<shown.total?next:null,truncated:next<shown.total,manifest}
+        const reply={filename:result.filename,mime:result.mime,bytes:result.size,excerpt:shown.text,offset:shown.offset,nextOffset:next<shown.total?next:null,truncated:next<shown.total,manifest}
+        if(this.built?.result===result) {
+          if(this.previews.size>=64) this.previews.clear()
+          this.previews.set(key,reply)
+        }
+        return reply
       }
       if(!chunk) throw new Error('Download destination is unavailable.')
       const slice=limits.workerBytes-256

@@ -18,7 +18,10 @@ export interface PackageOptions {
   excerpt?: {member:string;offset:number;length:number};
   /** The export format the sources came from. */
   provider?: ProviderId;
+  /** The confirmed projection of these sources, policy and removal setting. It is forked, not rescanned. */
+  projection?: Projection;
 }
+type Projection = ReturnType<typeof projectPrivacy>;
 
 const defaultChunkChars = 4 * 1024 ** 2;
 type Excerpt = {text:string;offset:number;total:number};
@@ -161,7 +164,7 @@ function evidenceIndex(sources:readonly SourceText[], projectText:(text:string)=
 export async function buildContinuityPackage(options:PackageOptions) {
   const {sources,items,policy,removal,format} = options;
   if (typeof removal !== 'boolean') throw new Error('Choose the privacy mode for this export.');
-  const projection = projectPrivacy(sources,policy,removal);
+  const projection = options.projection?.fork() ?? projectPrivacy(sources,policy,removal);
   const selected = items.filter(item=>item.included);
   const selectedIds=new Map(selected.map((item,index)=>[item.id,'I'+String(index+1).padStart(4,'0')]));
   if(selectedIds.size!==selected.length && selected.some(item=>item.relationship)) throw new Error('Related items have ambiguous identifiers.');
