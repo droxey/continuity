@@ -59,9 +59,11 @@ const protectedSource:SourceText={
   ...source('private',null),text:protectedText,
   file:`${protectedTerm}.json`,conversation:protectedTerm,node:protectedTerm,
 };
+// Review items carry projected text and spans, as extractCandidates builds them from the projection.
+const projectedText='A fictional note names [removed].';
 const protectedItem:ExtractedItem={
-  ...item('private'),text:protectedText,
-  spans:[{sourceId:'private',start:0,end:protectedText.length}],
+  ...item('private'),text:projectedText,
+  spans:[{sourceId:'private',start:0,end:projectedText.length}],
 };
 const removalPolicy:PrivacyPolicy={
   terms:[{value:protectedTerm,category:'PD-002',decision:{action:'remove'}}],

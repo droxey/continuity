@@ -147,3 +147,42 @@ test('preserves readable output for long escaped text and bounds package preview
   expect(preview.excerpt).toContain('"items"')
   expect(preview.nextOffset).toBeGreaterThan(0)
 })
+async function exportJson(text:string,policy:Record<string,unknown>={}) {
+  const s=new AnalysisSession()
+  await s.run('import',input(text))
+  await s.run('confirm',{policy,removal:true});await s.run('extract')
+  const blobs:Uint8Array[]=[]
+  await s.run('download',{format:'json'},buffer=>blobs.push(new Uint8Array(buffer)))
+  return JSON.parse(new TextDecoder().decode(await new Blob(blobs as BlobPart[]).arrayBuffer())) as
+    {items:{text:string;sourceIds:string[]}[];sources:{id:string;text:string}[];manifest:{remainingFindings:number}}
+}
+test('cuts exported evidence from the redacted text when an earlier value was removed',async()=>{
+  const exported=await exportJson('Write to person.quinn.long.address@example-company.com please. My key is sk-abcdefghijklmnopqrstuvwxyz0123 ok. We decided to use Rust for the parser.')
+  const serialized=JSON.stringify(exported)
+  for(const raw of ['person.quinn','example-company','sk-abcdefghij']) expect(serialized).not.toContain(raw)
+  const evidence=new Map(exported.sources.map(source=>[source.id,source.text]))
+  for(const item of exported.items) for(const id of item.sourceIds) expect(evidence.get(id)).toBe(item.text)
+  expect(exported.items.map(item=>item.text)).toContain('We decided to use Rust for the parser.')
+})
+test('exports when a removal marker is longer than the removed value',async()=>{
+  const exported=await exportJson('Mail me at q@x.io now. We decided to use Rust for the parser.')
+  expect(JSON.stringify(exported)).not.toContain('q@x.io')
+  expect(exported.sources.map(source=>source.text)).toContain('We decided to use Rust for the parser.')
+})
+test('removes a custom term that an excerpt boundary would cut in half',async()=>{
+  // The email shift puts the third sentence's redacted start on "Jane" in the original text.
+  const text='Email abcdefghijk@example.io now. Meet Dr. Jane Smith there. We decided to use Rust.'
+  expect(text.indexOf('Jane')).toBe('Email [removed] now. Meet [removed] there. '.length)
+  const exported=await exportJson(text,{terms:[{value:'Dr. Jane Smith',category:'PD-001',decision:{action:'remove'}}]})
+  expect(JSON.stringify(exported)).not.toMatch(/Jane|Smith|abcdefghijk/)
+  expect(exported.manifest.remainingFindings).toBe(0)
+})
+test('removes an email that straddles a 16,000-character excerpt edge',async()=>{
+  const email='person.q@example.com'
+  const lead='This note is long: '
+  const text=lead+'a'.repeat(15988-lead.length-1)+' '+email+' and that is the end of it'
+  expect(text.indexOf(email)).toBe(15988)
+  const exported=await exportJson(text)
+  expect(exported.sources.length).toBeGreaterThan(0)
+  expect(JSON.stringify(exported)).not.toMatch(/person\.q|@exa/)
+})
