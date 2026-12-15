@@ -4,7 +4,7 @@ import {ImportView} from "./Import";
 test("shows limits before intake and provides both local import and a labeled synthetic sample",()=>{
   const html=renderToStaticMarkup(<ImportView onImport={()=>{}} onSample={()=>{}} busy={false}/>);
   expect(html).toContain("Choose export files");
-  expect(html).toContain("over 1 GB");
+  expect(html).toContain("2 GB");
   expect(html).toContain("4 GiB");
   expect(html).not.toContain("32 MiB");
   expect(html).toContain("Open sample export");
