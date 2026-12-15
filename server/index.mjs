@@ -4,7 +4,7 @@ import {createReadStream} from 'node:fs';
 import {realpath,stat} from 'node:fs/promises';
 import {extname,join,resolve,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {createGateway} from './gateway.mjs';
+import {createGateway,strongAccessToken} from './gateway.mjs';
 
 export const model='jev-1.14.0';
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.json':'application/json'};
@@ -34,7 +34,7 @@ function basicAuthMatches(header,user,password) {
   return userMatches&&passwordMatches;
 }
 function jevBearerMatches(header,token) {
-  if(typeof header!=='string'||typeof token!=='string'||!token)return false;
+  if(typeof header!=='string'||!strongAccessToken(token))return false;
   const match=/^Bearer ([^\s]+)$/.exec(header);
   return Boolean(match)&&sameSecret(match[1],token);
 }

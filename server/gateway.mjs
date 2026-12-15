@@ -13,11 +13,14 @@ const readBody = async (req, limit) => {
   return Buffer.concat(chunks).toString('utf8');
 };
 
+// A bearer that can spend provider money must be long and free of whitespace.
+export const strongAccessToken = token => typeof token === 'string' && token.length >= 32 && !/\s/.test(token);
+
 export function createGateway({env = process.env, fetchImpl = fetch} = {}) {
   let ledger;
   let configured = true;
   try {
-    if (!env.TYPESAFE_API_KEY || env.JEV_ENABLED !== 'true' || env.JEV_UPSTREAM_CAP_CONFIRMED !== 'true' || env.JEV_BOUND_CONFIRMED !== 'true' || env.JEV_SINGLE_INSTANCE !== 'true' || env.JEV_DURABLE_VOLUME !== 'true' || (env.APP_ORIGIN && (!/^https:\/\//.test(env.APP_ORIGIN) || !env.APP_ACCESS_TOKEN?.trim()))) configured = false;
+    if (!env.TYPESAFE_API_KEY || env.JEV_ENABLED !== 'true' || env.JEV_UPSTREAM_CAP_CONFIRMED !== 'true' || env.JEV_BOUND_CONFIRMED !== 'true' || env.JEV_SINGLE_INSTANCE !== 'true' || env.JEV_DURABLE_VOLUME !== 'true' || (env.APP_ORIGIN && (!/^https:\/\//.test(env.APP_ORIGIN) || !strongAccessToken(env.APP_ACCESS_TOKEN)))) configured = false;
     if (configured) ledger = openLedger({path: env.JEV_LEDGER_PATH, requests: Number(env.JEV_REQUESTS_24H), tokens: Number(env.JEV_TOKENS_24H), bound: Number(env.JEV_INPUT_BOUND)});
   } catch { configured = false; }
   const status = () => ({available: configured && Boolean(ledger), model, requiresToken: Boolean(env.APP_ACCESS_TOKEN), ...(configured && ledger ? {} : {reason: 'Jev is not configured. Local review remains available.'})});
