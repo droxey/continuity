@@ -1,6 +1,6 @@
-# ChatGPT Continuity
+# Continuity
 
-Import a ChatGPT export, review its contents and privacy findings, then download a source-referenced continuity package. The app processes the selected files in your browser.
+Import a ChatGPT, Claude, Grok, Claude Code or Codex CLI export, review its contents and privacy findings, then download a source-referenced continuity package. The app processes the selected files in your browser.
 
 ## Start the app
 
@@ -28,7 +28,7 @@ Use Node.js 24 or later and npm. Node.js 26 was used for the build and tests.
 
 ## Review an export
 
-1. Choose a ChatGPT export ZIP, `conversations.json`, or numbered JSON shards. You can also try the synthetic sample. Selected files are limited to 32 MiB, with up to 16 MiB of decompressed JSON.
+1. Choose your export. Continuity accepts a ChatGPT or Claude ZIP or `conversations.json`, ChatGPT numbered JSON shards, a Grok ZIP or `prod-grok-backend.json`, and Claude Code or Codex CLI session `.jsonl` files. See [how to get each export](docs/providers/README.md). You can also try the synthetic sample. Selected files are limited to 32 MiB, with up to 16 MiB of decompressed JSON.
 2. Read the validation report and acknowledge its findings.
 3. Review personal-data findings and choose what to keep, remove, or replace. You can mark missed text manually.
 4. Review extracted items against their sources. Choose what to include and explicitly approve instructions you want to reuse.

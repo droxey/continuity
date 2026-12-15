@@ -1,5 +1,8 @@
 import { limits, type Counts, type ImportBundle, type Issue, type Limits, type SourceRef, type SourceText } from '../domain/types'
 import type { Intake } from './import'
+import { detectRecord } from './providers/detect'
+import { emitLinear, type EmitState } from './providers/emit'
+import { providerNames, type ProviderId } from './providers/types'
 
 type ObjectValue = Record<string, unknown>
 export const object = (v: unknown): v is ObjectValue => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -12,16 +15,24 @@ export function normalize(intake:Intake, caps:Limits=limits):ImportBundle {
   const counts:Counts={files:intake.files.length,conversations:0,nodes:0,sources:0,opaque:0,duplicates:0,alternatives:0}
   const seen=new Map<string,SeenRecord>()
   const fileLabels=new Map(intake.files.map((f,i)=>[f.name,`File ${i+1}`]))
-  let edges=0, units=0, blocked=false
+  let edges=0, blocked=false
   function issue(level:Issue['level'],code:string,detail:string,sourceId?:string) {
     issues.push({level,code,detail,sourceId})
     if(level==='error') blocked=true
   }
+  // Linear providers share the same counters and limits as ChatGPT records.
+  const linear:EmitState={caps,counts,sources,refs,seen,units:{value:0},issue}
+  let provider:ProviderId|undefined
   for (const row of intake.records) {
     const value=row.value
     const recordLabel=`${fileLabels.get(row.file)}, record ${row.index+1}`
     const problem = (code:string, detail:string) => issue('error',code,`${recordLabel}. ${detail}`)
-    if (!object(value) || !object(value.mapping)) { problem('mapping','Expected a conversation with a mapping object.'); continue }
+    const detected=detectRecord(value)
+    if (detected && provider && detected!==provider) { problem('mixed-providers',`This ${providerNames[detected]} record is in a ${providerNames[provider]} dataset. Import one provider at a time.`); continue }
+    provider??=detected??undefined
+    if (detected && detected!=='chatgpt') { emitLinear(linear,detected,row,fileLabels.get(row.file)!); continue }
+    if (!detected && Array.isArray(value)) { problem('format','This session log is not a recognized Claude Code or Codex CLI log.'); continue }
+    if (!object(value) || !object(value.mapping)) { problem('mapping','Expected a ChatGPT mapping, a Claude chat_messages list or a Grok responses list.'); continue }
     const id=value.id??value.conversation_id
     if (!stringId(id) || (value.id!=null && value.conversation_id!=null && value.id!==value.conversation_id)) {
       problem('identity','The conversation identifiers are missing or inconsistent.'); continue
@@ -110,10 +121,10 @@ export function normalize(intake:Intake, caps:Limits=limits):ImportBundle {
       for (const [part,text] of parts.entries()) {
         if(typeof text!=='string') {counts.opaque++; continue}
         if(!text.trim()) continue
-        units+=text.length
-        if(++counts.sources>caps.parts || units>caps.textUnits) throw new Error('Text part or retained text limit exceeded.')
+        linear.units.value+=text.length
+        if(++counts.sources>caps.parts || linear.units.value>caps.textUnits) throw new Error('Text part or retained text limit exceeded.')
         const sid=`S${counts.sources}`
-        const ref={file:row.file,recordIndex:row.index,conversationId:id,nodeId:key,messageId:stringId(messageId)?messageId:null,part}
+        const ref={file:row.file,recordIndex:row.index,conversationId:id,nodeId:key,messageId:stringId(messageId)?messageId:null,part,provider:'chatgpt' as const}
         refs.set(sid,[ref])
         sources.push({id:sid,text,role,branch,conversation,node:n.label,parent:n.parent===null?null:mapping.get(n.parent)?.label??null,part,file:fileLabels.get(row.file)!,time})
         sourceIds.push(sid)
@@ -122,5 +133,5 @@ export function normalize(intake:Intake, caps:Limits=limits):ImportBundle {
   }
   if(!counts.conversations) issue('warning','empty-export','The selected dataset contains no supported conversations.')
   if(counts.opaque) issue('warning','opaque','Attachments and unsupported content were excluded from inspection and export.')
-  return {sources,refs,digest:intake.digest,report:{issues,files:intake.files,counts,blocked,issueCount:issues.length}}
+  return {sources,refs,digest:intake.digest,report:{issues,files:intake.files,counts,blocked,issueCount:issues.length,provider}}
 }

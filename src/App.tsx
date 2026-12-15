@@ -15,7 +15,7 @@ import "./styles/workspace.css";
 
 const headings=["Import your export","Validate your export","Review privacy","Review extracted items","Preview your package"];
 const descriptions=[
-  "Choose a ChatGPT export to check its contents, review personal data and recover the context you want to keep.",
+  "Choose a ChatGPT, Claude, Grok, Claude Code or Codex export to check its contents, review personal data and recover the context you want to keep.",
   "Check the supplied files and the parts of your conversations that can be reviewed.",
   "Choose what to keep, remove or replace before the app extracts useful information.",
   "Check each item against its source and decide what belongs in your continuity package.",
