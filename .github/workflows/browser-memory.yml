@@ -14,9 +14,13 @@ permissions:
 
 jobs:
   measure:
-    name: Chrome memory on a large export
+    name: Chrome memory on a large export (delay revoke ${{ matrix.delay_revoke }})
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        delay_revoke: ['0', '1']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,11 +33,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: free -m && nproc
       - run: node scripts/browser-memory/gen.mjs "$RUNNER_TEMP/conversations.json" "${{ inputs.export_bytes || '1300000000' }}"
-      - run: node scripts/browser-memory/measure-browser-memory.mjs "$RUNNER_TEMP/conversations.json" | tee browser-memory.log
+      - env:
+          DELAY_REVOKE: ${{ matrix.delay_revoke }}
+        run: node scripts/browser-memory/measure-browser-memory.mjs "$RUNNER_TEMP/conversations.json" | tee browser-memory.log
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-memory
+          name: browser-memory-delay-revoke-${{ matrix.delay_revoke }}
           path: |
             browser-memory-results.json
             browser-memory.log

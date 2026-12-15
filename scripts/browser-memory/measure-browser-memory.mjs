@@ -49,6 +49,8 @@ function endPhase(name){
 
 const browser=await chromium.connect(launched.wsEndpoint())
 const context=await browser.newContext({acceptDownloads:true})
+// Diagnostic: DELAY_REVOKE=1 keeps blob URLs alive for 10 minutes, to test whether an early revoke cancels big downloads.
+if(process.env.DELAY_REVOKE==='1') await context.addInitScript(()=>{const revoke=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=u=>setTimeout(()=>revoke(u),600000)})
 const page=await context.newPage()
 page.setDefaultTimeout(LONG)
 let crashed=false
@@ -80,7 +82,7 @@ try {
     if(!failure){ size=0; for await (const part of (await download.createReadStream())) size+=part.length }
     endPhase('download-'+format)
     console.log(JSON.stringify({format,bytes:size,failure}))
-    await download.delete()
+    await download.delete().catch(()=>{})
   }
 } catch(error) {
   endPhase('failed-after-'+phase)
