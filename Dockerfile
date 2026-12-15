@@ -8,6 +8,7 @@ COPY public ./public
 COPY scripts/build-sw.mjs ./scripts/build-sw.mjs
 COPY tests/core/fixtures/records.ts ./tests/core/fixtures/records.ts
 COPY tests/core/fixtures/published-export.ts ./tests/core/fixtures/published-export.ts
+COPY tests/core/fixtures/zip64.ts ./tests/core/fixtures/zip64.ts
 RUN npm run build
 
 FROM node:24-bookworm-slim AS runtime

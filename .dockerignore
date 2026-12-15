@@ -17,6 +17,7 @@
 !tests/core/fixtures/
 !tests/core/fixtures/records.ts
 !tests/core/fixtures/published-export.ts
+!tests/core/fixtures/zip64.ts
 **/.env
 **/.env.*
 **/*.sqlite*
