@@ -22,7 +22,7 @@ export function ImportView({onImport,onSample,busy}:{onImport:(files:File[])=>vo
       </div>
       <aside className="intake-note"><h2>Before you import</h2>
         <dl><dt>Accepted formats</dt><dd>ChatGPT or Claude export ZIP or <code>conversations.json</code>, ChatGPT numbered JSON shards, Grok <code>prod-grok-backend.json</code>, or Claude Code and Codex CLI session <code>.jsonl</code> files.</dd>
-          <dt>File size limits</dt><dd>ChatGPT and Claude exports over 1 GB can work, up to 4 GiB of conversation JSON. Each conversation or Grok file is limited to 128 MiB. Session logs are limited to 128 MiB of parsed line bytes, excluding skipped lines and line feed separators. Attachments are only listed.</dd>
+          <dt>File size limits</dt><dd>ChatGPT and Claude exports of 2 GB and more can work, up to 4 GiB of conversation JSON and 600 million characters of message text. Each conversation or Grok file is limited to 128 MiB. Session logs are limited to 128 MiB of parsed line bytes, excluding skipped lines and line feed separators. Attachments are only listed.</dd>
           <dt>File handling</dt><dd>Your browser reads the files on this device. Your original export stays intact.</dd></dl>
       </aside>
     </section>
