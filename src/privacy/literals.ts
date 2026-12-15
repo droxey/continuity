@@ -1,6 +1,8 @@
 // Match all reviewed values in one traversal, including nested and overlapping values.
 // Folding each code point separately keeps offsets anchored to the original UTF-16 text.
 export const fold = (text: string) => text.normalize('NFKD').toLowerCase();
+// ASCII is unchanged by NFKD and lowercases to itself or a-z, so skip the slow path for it.
+const ascii = Array.from({ length: 128 }, (_, code) => String.fromCharCode(code).toLowerCase());
 interface Node {
   next: Map<string, number>;
   fallback: number;
@@ -13,6 +15,8 @@ export class LiteralIndex {
   private entries: Node[] = [node()];
   private lengths = new Map<string, number>();
   private maxLength = 1;
+  /** Length in characters of the longest key, at least 1. */
+  get longest() { return this.maxLength; }
 
   constructor(keys: Iterable<string>) {
     for (const key of keys) {
@@ -49,25 +53,37 @@ export class LiteralIndex {
 
   *matches(text: string) {
     if (!this.lengths.size) return;
-    let state = 0, cursor = 0, offset = 0;
+    const entries = this.entries, max = this.maxLength;
     const starts: number[] = [];
-    for (const char of text) {
-      for (const symbol of fold(char)) {
-        starts[cursor % this.maxLength] = offset;
+    let state = 0, cursor = 0;
+    // Walk code points by index; a lone surrogate counts as one character, as in for...of.
+    for (let offset = 0; offset < text.length;) {
+      const code = text.charCodeAt(offset);
+      const width = code >= 0xd800 && code <= 0xdbff && (text.codePointAt(offset) ?? 0) > 0xffff ? 2 : 1;
+      const folded = code < 128 ? ascii[code] : fold(text.slice(offset, offset + width));
+      for (let k = 0; k < folded.length;) {
+        const step = (folded.codePointAt(k) ?? 0) > 0xffff ? 2 : 1;
+        const symbol = folded.length === step ? folded : folded.slice(k, k + step);
+        k += step;
+        starts[cursor % max] = offset;
         cursor++;
-        while (state && !this.entries[state].next.has(symbol)) state = this.entries[state].fallback;
-        state = this.entries[state].next.get(symbol) ?? 0;
+        let next = entries[state].next.get(symbol);
+        while (next === undefined && state) {
+          state = entries[state].fallback;
+          next = entries[state].next.get(symbol);
+        }
+        state = next ?? 0;
         let match = state;
         while (match) {
-          const key = this.entries[match].terminal;
+          const key = entries[match].terminal;
           if (key) {
             const length = this.lengths.get(key)!;
-            yield { key, start: starts[(cursor-length) % this.maxLength], end: offset+char.length };
+            yield { key, start: starts[(cursor-length) % max], end: offset+width };
           }
-          match = this.entries[match].suffix;
+          match = entries[match].suffix;
         }
       }
-      offset += char.length;
+      offset += width;
     }
   }
 }
