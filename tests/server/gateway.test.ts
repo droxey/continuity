@@ -12,7 +12,7 @@ import {proposedRubricFingerprint} from '../../server/contract.mjs';
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 const model='jev-1.14.0';
 const packet=JSON.stringify({purpose:'classify',model,policyFingerprint:'b'.repeat(64),candidate:{id:'I1',role:'user',text:'Prefer a concise answer.'}});
-const env=()=>({JEV_ENABLED:'true',TYPESAFE_API_KEY:'synthetic-provider-test',APP_ACCESS_TOKEN:'synthetic-local-test-access',JEV_UPSTREAM_CAP_CONFIRMED:'true',JEV_BOUND_CONFIRMED:'true',JEV_SINGLE_INSTANCE:'true',JEV_DURABLE_VOLUME:'true',JEV_LEDGER_PATH:join(mkdtempSync(join(tmpdir(),'continuity-ledger-')),'budget.sqlite'),JEV_REQUESTS_24H:'50',JEV_TOKENS_24H:'5000000',JEV_INPUT_BOUND:'65536'});
+const env=()=>({JEV_ENABLED:'true',TYPESAFE_API_KEY:'synthetic-provider-test',APP_ACCESS_TOKEN:'synthetic-local-test-access-32-chars',JEV_UPSTREAM_CAP_CONFIRMED:'true',JEV_BOUND_CONFIRMED:'true',JEV_SINGLE_INSTANCE:'true',JEV_DURABLE_VOLUME:'true',JEV_LEDGER_PATH:join(mkdtempSync(join(tmpdir(),'continuity-ledger-')),'budget.sqlite'),JEV_REQUESTS_24H:'50',JEV_TOKENS_24H:'5000000',JEV_INPUT_BOUND:'65536'});
 const cleanup=[];afterEach(async()=>{for(const fn of cleanup.splice(0).reverse())await fn();});
 function syntheticResponse(payload) {
   const answers={};
@@ -28,10 +28,10 @@ async function start(config,provider) {
   const s=createApp({env:config,gateway});await new Promise(r=>s.listen(0,'127.0.0.1',r));
   cleanup.push(()=>new Promise(r=>{s.close(r);s.closeAllConnections();}));
   const url='http://127.0.0.1:'+s.address().port;
-  const send=(body=packet,headers={},route='classify')=>fetch(url+'/api/jev/'+route,{method:'POST',headers:{Origin:url,'Content-Type':'application/json',Authorization:'Bearer synthetic-local-test-access',...headers},body});
+  const send=(body=packet,headers={},route='classify')=>fetch(url+'/api/jev/'+route,{method:'POST',headers:{Origin:url,'Content-Type':'application/json',Authorization:'Bearer synthetic-local-test-access-32-chars',...headers},body});
   const sendHostMismatch=(body=packet)=>new Promise(resolve=>{
     const target=new URL(url+'/api/jev/classify');
-    const req=httpRequest({hostname:'127.0.0.1',port:Number(target.port),path:target.pathname,method:'POST',headers:{Host:'different.invalid',Origin:url,'Content-Type':'application/json',Authorization:'Bearer synthetic-local-test-access','Content-Length':Buffer.byteLength(body)}},res=>{let text='';res.setEncoding('utf8');res.on('data',chunk=>{text+=chunk});res.on('end',()=>resolve(new Response(text,{status:res.statusCode,headers:res.headers as HeadersInit})))});
+    const req=httpRequest({hostname:'127.0.0.1',port:Number(target.port),path:target.pathname,method:'POST',headers:{Host:'different.invalid',Origin:url,'Content-Type':'application/json',Authorization:'Bearer synthetic-local-test-access-32-chars','Content-Length':Buffer.byteLength(body)}},res=>{let text='';res.setEncoding('utf8');res.on('data',chunk=>{text+=chunk});res.on('end',()=>resolve(new Response(text,{status:res.statusCode,headers:res.headers as HeadersInit})))});
     req.end(body);
   });
   return {gateway,send,sendHostMismatch,url};
@@ -93,8 +93,8 @@ it('enforces the minute cap across caller-supplied client identifiers',async()=>
   expect((await a.send(packet,{'x-continuity-client':'another-client'})).status).toBe(429);
   expect(calls).toBe(10);
 });
-it('disables remote inference without a nonblank access token before any provider call',async()=>{
-  for(const token of [undefined,'','   ']) {
+it('disables remote inference without a strong access token before any provider call',async()=>{
+  for(const token of [undefined,'','   ','a','synthetic-local-test-access-31c',' synthetic-local-test-access-32-chars']) {
     let calls=0;
     const gateway=createGateway({env:{...env(),APP_ORIGIN:'https://example.invalid',APP_ACCESS_TOKEN:token},fetchImpl:async()=>{calls++;throw Error('must not call')}});
     expect(gateway.status().available).toBe(false);
