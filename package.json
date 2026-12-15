@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build && node scripts/build-sw.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:large": "vitest run tests/large --silent=false",
     "test:e2e": "playwright test",
     "start": "node server/index.mjs"
   },
