@@ -52,6 +52,7 @@ export function Extraction({client,version,removal,onEdit,onMerge,onClassify,onE
       {page.error&&<p role="alert">{page.error}</p>}
       {page.value&&<><div className="split"><strong>{page.value.total.toLocaleString()} matching items</strong>
         <button className="quiet" disabled={unsorted||chosen.length<2} onClick={()=>{onMerge(chosen);setChosen([]);}}>Merge selected ({chosen.length})</button></div>
+        {unsorted&&!!page.value.omitted&&<p className="note">{page.value.omitted.toLocaleString()} more unclassified passages are counted in the package but not listed here.</p>}
         {!unsorted&&<RelationshipControls chosen={chosen} onMark={kind=>{void onEdit(chosen[0],{relationship:{kind,targetId:chosen[1]}});}}/>}
         {!page.value.rows.length&&<p>No items match this category. Choose a different category or continue with an empty package.</p>}
         <ul className="items">{page.value.rows.map(item=>unsorted?<UnclassifiedRow key={item.id} item={item} category={draftCategories[item.id]??""} onCategoryChange={c=>setDraftCategories(current=>({...current,[item.id]:c}))} receipt={receipts[item.id]} jev={gateway.available} onClassify={c=>{onClassify(item.id,c);setDraftCategories(current=>{const next={...current};delete next[item.id];return next;});}} onEvidence={()=>onEvidence(item.sourceIds)} onJev={()=>setJev(item.id)}/>:<li key={item.id} className={item.included?"":"excluded"}>

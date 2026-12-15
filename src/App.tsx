@@ -37,6 +37,7 @@ export default function App() {
   const [version,setVersion]=useState(0);
   const [receipts,setReceipts]=useState<Record<string,JevReceipt>>({});
   const [busy,setBusy]=useState("");
+  const [progress,setProgress]=useState<number|null>(null);
   const [error,setError]=useState("");
   const [status,setStatus]=useState("");
   const [source,setSource]=useState<SourceView|null>(null);
@@ -60,16 +61,16 @@ export default function App() {
   }
   async function run(label:string,work:(assertCurrent:()=>void)=>Promise<void>) {
     const revision=++generation.current;
-    setBusy(label);setError("");setStatus("");
+    setBusy(label);setProgress(null);setError("");setStatus("");
     const assertCurrent=()=>{if(revision!==generation.current)throw new Error("Operation cancelled.");};
     try {await work(assertCurrent);return null;}
     catch(e){const message=e instanceof Error?e.message:"This operation could not finish.";if(revision===generation.current)setError(message);return message;}
-    finally {if(revision===generation.current)setBusy("");}
+    finally {if(revision===generation.current){setBusy("");setProgress(null);}}
   }
   function intake(files?:File[]) {
     reset();
     void run("Reading and validating locally…",async current=>{
-      await client.call(files?"import":"sample",files?{files}:{});
+      await client.call(files?"import":"sample",files?{files}:{},percent=>{try{current();setProgress(percent);}catch{/* A newer operation replaced this import. */}});
       current();
       const result=await client.call<ValidationReport>("validate");
       current();setReport(result);setStage(1);
@@ -117,7 +118,7 @@ export default function App() {
       <div className="content"><div className="eyebrow">Step {String(stage+1).padStart(2,"0")} <span>/ 05</span></div>
         <h1 ref={heading} tabIndex={-1}>{headings[stage]}</h1><p className="lede">{descriptions[stage]}</p>
         {error&&<div className="error" role="alert">{error}</div>}
-        {busy&&<div className="busy"><span role="status">{busy}</span><button className="quiet" onClick={()=>reset("Cancelled. Choose an export to start again.")}>Cancel</button></div>}
+        {busy&&<div className="busy"><span role="status">{busy}</span>{progress!==null&&<progress max={100} value={progress} aria-label="Bytes read">{progress}%</progress>}<button className="quiet" onClick={()=>reset("Cancelled. Choose an export to start again.")}>Cancel</button></div>}
         <div role="status" className={status?"notice":"sr-only"}>{status}</div>
         <fieldset className="screen" disabled={!!busy}>
           {stage===0&&<ImportView onImport={intake} onSample={()=>intake()} busy={!!busy}/>}

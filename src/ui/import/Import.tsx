@@ -22,7 +22,7 @@ export function ImportView({onImport,onSample,busy}:{onImport:(files:File[])=>vo
       </div>
       <aside className="intake-note"><h2>Before you import</h2>
         <dl><dt>Accepted formats</dt><dd>ChatGPT export ZIP, <code>conversations.json</code>, or numbered JSON shards.</dd>
-          <dt>File size limits</dt><dd>Up to 32 MiB of selected files and 16 MiB of decompressed JSON.</dd>
+          <dt>File size limits</dt><dd>Exports over 1 GB work. The app reads up to 4 GiB of conversation JSON and only lists attachments.</dd>
           <dt>File handling</dt><dd>Your browser reads the files on this device. Your original export stays intact.</dd></dl>
       </aside>
     </section>

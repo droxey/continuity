@@ -28,7 +28,7 @@ Use Node.js 24 or later and npm. Node.js 26 was used for the build and tests.
 
 ## Review an export
 
-1. Choose a ChatGPT export ZIP, `conversations.json`, or numbered JSON shards. You can also try the synthetic sample. Selected files are limited to 32 MiB, with up to 16 MiB of decompressed JSON.
+1. Choose a ChatGPT export ZIP, `conversations.json`, or numbered JSON shards. You can also try the synthetic sample. Exports over 1 GB work, including Zip64 archives. Your browser streams the conversation JSON one conversation at a time and only lists attachments such as images and audio. The limits are 4 GiB of conversation JSON, 128 MiB for one conversation, and 200,000 files in a ZIP. A progress bar shows how much JSON the app has read, and Cancel stops the import.
 2. Read the validation report and acknowledge its findings.
 3. Review personal-data findings and choose what to keep, remove, or replace. You can mark missed text manually.
 4. Review extracted items against their sources. Choose what to include and explicitly approve instructions you want to reuse.

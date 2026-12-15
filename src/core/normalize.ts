@@ -1,52 +1,65 @@
 import { limits, type Counts, type ImportBundle, type Issue, type Limits, type SourceRef, type SourceText } from '../domain/types'
-import type { Intake } from './import'
+import { digest, type Intake, type Row } from './import'
 
 type ObjectValue = Record<string, unknown>
 export const object = (v: unknown): v is ObjectValue => v !== null && typeof v === 'object' && !Array.isArray(v)
 const stringId = (v: unknown): v is string => typeof v === 'string' && v.length>0
 interface NodeRecord { raw: ObjectValue; parent: string | null; children: Set<string>; label: string }
-interface SeenRecord { serialized: string; sources: string[] }
+// A digest of the serialized record replaces a retained copy, so duplicate checks stay small.
+interface SeenRecord { hash: string; sources: string[] }
 
-export function normalize(intake:Intake, caps:Limits=limits):ImportBundle {
-  const issues:Issue[]=[...intake.issues], sources:SourceText[]=[], refs=new Map<string,SourceRef[]>()
-  const counts:Counts={files:intake.files.length,conversations:0,nodes:0,sources:0,opaque:0,duplicates:0,alternatives:0}
-  const seen=new Map<string,SeenRecord>()
-  const fileLabels=new Map(intake.files.map((f,i)=>[f.name,`File ${i+1}`]))
-  let edges=0, units=0, blocked=false
-  function issue(level:Issue['level'],code:string,detail:string,sourceId?:string) {
-    issues.push({level,code,detail,sourceId})
-    if(level==='error') blocked=true
+/** Normalize ChatGPT conversation records one at a time, so a large export never sits in memory whole. */
+export class Normalizer {
+  private issues:Issue[]=[]
+  private sources:SourceText[]=[]
+  private refs=new Map<string,SourceRef[]>()
+  private counts:Counts={files:0,conversations:0,nodes:0,sources:0,opaque:0,duplicates:0,alternatives:0}
+  private seen=new Map<string,SeenRecord>()
+  private fileLabels=new Map<string,string>()
+  private edges=0
+  private units=0
+  private blocked=false
+  constructor(private caps:Limits=limits) {}
+  inventory(files:readonly {name:string}[]) {
+    this.counts.files=files.length
+    this.fileLabels=new Map(files.map((f,i)=>[f.name,`File ${i+1}`]))
   }
-  for (const row of intake.records) {
+  private issue(level:Issue['level'],code:string,detail:string,sourceId?:string) {
+    this.issues.push({level,code,detail,sourceId})
+    if(level==='error') this.blocked=true
+  }
+  async record(row:Row) {
+    const {caps,sources,refs,counts,seen,fileLabels}=this
+    const issue=this.issue.bind(this)
     const value=row.value
     const recordLabel=`${fileLabels.get(row.file)}, record ${row.index+1}`
     const problem = (code:string, detail:string) => issue('error',code,`${recordLabel}. ${detail}`)
-    if (!object(value) || !object(value.mapping)) { problem('mapping','Expected a conversation with a mapping object.'); continue }
+    if (!object(value) || !object(value.mapping)) { problem('mapping','Expected a conversation with a mapping object.'); return }
     const id=value.id??value.conversation_id
     if (!stringId(id) || (value.id!=null && value.conversation_id!=null && value.id!==value.conversation_id)) {
-      problem('identity','The conversation identifiers are missing or inconsistent.'); continue
+      problem('identity','The conversation identifiers are missing or inconsistent.'); return
     }
-    const previous=seen.get(id), serialized=JSON.stringify(value)
+    const previous=seen.get(id), hash=await digest(JSON.stringify(value))
     if(previous) {
-      if(previous.serialized!==serialized) { problem('identity-collision','Different conversations have the same identifier. Choose compatible files.'); continue }
+      if(previous.hash!==hash) { problem('identity-collision','Different conversations have the same identifier. Choose compatible files.'); return }
       counts.duplicates++
       for(const sid of previous.sources) {
         const list=refs.get(sid)!
         list.push({...list[0],file:row.file,recordIndex:row.index})
       }
-      continue
+      return
     }
     const conversation=`C${++counts.conversations}`
     const sourceIds:string[]=[]
-    seen.set(id,{serialized,sources:sourceIds})
+    seen.set(id,{hash,sources:sourceIds})
     const mapping=new Map<string,NodeRecord>()
     for(const [key,n] of Object.entries(value.mapping)) {
       if (++counts.nodes>caps.nodes) throw new Error('Mapping node limit exceeded.')
       if(!object(n) || n.id!==key || !stringId(key) || !(n.parent===null || stringId(n.parent)) || !Array.isArray(n.children) || !n.children.every(stringId)) {
         problem('node-shape','A mapping node has an invalid identifier, parent or children.'); continue
       }
-      edges+=n.children.length+Number(n.parent!==null)
-      if(edges>caps.edges) throw new Error('Graph edge limit exceeded.')
+      this.edges+=n.children.length+Number(n.parent!==null)
+      if(this.edges>caps.edges) throw new Error('Graph edge limit exceeded.')
       const children=new Set<string>(n.children)
       if(children.size!==n.children.length) problem('duplicate-child','A node lists the same child twice.')
       mapping.set(key,{raw:n,parent:n.parent,children,label:`N${counts.nodes}`})
@@ -110,8 +123,8 @@ export function normalize(intake:Intake, caps:Limits=limits):ImportBundle {
       for (const [part,text] of parts.entries()) {
         if(typeof text!=='string') {counts.opaque++; continue}
         if(!text.trim()) continue
-        units+=text.length
-        if(++counts.sources>caps.parts || units>caps.textUnits) throw new Error('Text part or retained text limit exceeded.')
+        this.units+=text.length
+        if(++counts.sources>caps.parts || this.units>caps.textUnits) throw new Error('Text part or retained text limit exceeded.')
         const sid=`S${counts.sources}`
         const ref={file:row.file,recordIndex:row.index,conversationId:id,nodeId:key,messageId:stringId(messageId)?messageId:null,part}
         refs.set(sid,[ref])
@@ -120,7 +133,18 @@ export function normalize(intake:Intake, caps:Limits=limits):ImportBundle {
       }
     }
   }
-  if(!counts.conversations) issue('warning','empty-export','The selected dataset contains no supported conversations.')
-  if(counts.opaque) issue('warning','opaque','Attachments and unsupported content were excluded from inspection and export.')
-  return {sources,refs,digest:intake.digest,report:{issues,files:intake.files,counts,blocked,issueCount:issues.length}}
+  finish(intake:Omit<Intake,'records'>):ImportBundle {
+    const {counts}=this
+    const issues=[...intake.issues,...this.issues]
+    if(!counts.conversations) issues.push({level:'warning',code:'empty-export',detail:'The selected dataset contains no supported conversations.'})
+    if(counts.opaque) issues.push({level:'warning',code:'opaque',detail:'Attachments and unsupported content were excluded from inspection and export.'})
+    return {sources:this.sources,refs:this.refs,digest:intake.digest,report:{issues,files:intake.files,counts,blocked:this.blocked,issueCount:issues.length}}
+  }
+}
+
+export async function normalize(intake:Intake, caps:Limits=limits):Promise<ImportBundle> {
+  const normalizer=new Normalizer(caps)
+  normalizer.inventory(intake.files)
+  for (const row of intake.records) await normalizer.record(row)
+  return normalizer.finish(intake)
 }
