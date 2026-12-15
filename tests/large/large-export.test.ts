@@ -33,7 +33,7 @@ describe.skipIf(!target)('large export, end to end', () => {
     const file = new File([await openAsBlob(path)], 'conversations.json', { type: 'application/json' })
     let read = 0
     let started = Date.now()
-    await session.run('import', { files: [file] }, undefined, p => { read = p.bytes })
+    await session.run('import', { files: [file] }, p => { read = p.bytes })
     time('import', started)
     expect(read).toBe(generated.bytes)
     const report = await session.run('validate') as { counts: { conversations: number } }
@@ -49,13 +49,9 @@ describe.skipIf(!target)('large export, end to end', () => {
     expect(extracted.total).toBeGreaterThan(0)
 
     started = Date.now()
-    const parts: ArrayBuffer[] = []
-    const result = await session.run('download', { format: 'zip' }, part => {
-      expect(part.byteLength).toBeLessThanOrEqual(limits.workerBytes)
-      parts.push(part)
-    }) as { filename: string; bytes: number }
+    const result = await session.run('download', { format: 'zip' }) as { filename: string; bytes: number; file: Blob }
     time('package', started)
-    const zip = new Blob(parts, { type: 'application/zip' })
+    const zip = result.file
     expect(result.filename).toBe('continuity.zip')
     expect(zip.size).toBe(result.bytes)
 
