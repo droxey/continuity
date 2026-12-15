@@ -92,7 +92,8 @@ class PickTargets(unittest.TestCase):
 class MergeOne(unittest.TestCase):
     """merge_one against a fake GitHub API."""
 
-    def run_with(self, pr_state, merge_reply=(200, {"merged": True, "sha": "m"}), dispatch_code=204):
+    def run_with(self, pr_state, merge_reply=(200, {"merged": True, "sha": "m"}), dispatch_code=204,
+                 checks=None):
         calls = []
 
         def fake(method, path, token, body=None):
@@ -100,7 +101,7 @@ class MergeOne(unittest.TestCase):
             if path == f"/repos/{REPO}/pulls/12":
                 return 200, pr_state
             if "check-runs" in path:
-                return 200, {"check_runs": GREEN}
+                return 200, {"check_runs": checks or GREEN}
             if path.endswith("/status?per_page=100"):
                 return 200, {"statuses": []}
             if path.endswith("/merge"):
@@ -123,6 +124,15 @@ class MergeOne(unittest.TestCase):
         self.assertEqual(writes, [
             ("PUT", f"/repos/{REPO}/pulls/12/merge", {"merge_method": "squash", "sha": "abc"}),
             ("POST", f"/repos/{REPO}/actions/workflows/ci.yml/dispatches", {"ref": "main"}),
+        ])
+
+    def test_large_export_reruns_on_main_when_it_ran_on_the_pr(self):
+        large = [{"name": gate.LARGE_EXPORT_JOB, "status": "completed", "conclusion": "success"}]
+        ok, writes = self.run_with(pr(), checks=GREEN + large)
+        self.assertTrue(ok)
+        self.assertEqual([p for _, p, _ in writes[1:]], [
+            f"/repos/{REPO}/actions/workflows/ci.yml/dispatches",
+            f"/repos/{REPO}/actions/workflows/large-export.yml/dispatches",
         ])
 
     def test_held_pr_writes_nothing(self):

@@ -8,8 +8,8 @@ Garden work, at least one check run other than this workflow's own job,
 every other check run completed/success, every commit status present
 success, and mergeable_state exactly clean. Everything is re-read right
 before the merge, and the merge is pinned to the head sha that passed.
-After a merge it dispatches CI on the base branch, since a GITHUB_TOKEN
-merge starts no push run.
+After a merge it dispatches CI (and Large export, if it ran on the PR) on
+the base branch, since a GITHUB_TOKEN merge starts no push run.
 Open a PR as a draft to keep it out of this. This script never checks out
 or executes PR code and never approves a PR.
 """
@@ -23,6 +23,8 @@ import urllib.request
 
 OWN_JOB = "Merge on green"
 CI_WORKFLOW = "ci.yml"
+LARGE_EXPORT_WORKFLOW = "large-export.yml"
+LARGE_EXPORT_JOB = "Import and package a 1.2 GB export"
 GARDEN = re.compile(r"\b(gardening|weeds?|garden)\b", re.IGNORECASE)
 API = "https://api.github.com"
 
@@ -136,17 +138,23 @@ def merge_one(repo, number, token):
         print(f"MERGE FAILED for #{number}: {code} {out}")
         return False
     print(f"#{number} squash merged: {out.get('sha')} {out.get('message')}")
-    return dispatch_ci(repo, pr["base"]["ref"], token)
+    # A merge made with GITHUB_TOKEN starts no push run, so start the base's
+    # runs here: CI always, Large export when its path filter matched the PR.
+    workflows = [CI_WORKFLOW]
+    if any(c.get("name") == LARGE_EXPORT_JOB for c in checks):
+        workflows.append(LARGE_EXPORT_WORKFLOW)
+    started = [dispatch(repo, w, pr["base"]["ref"], token) for w in workflows]
+    return all(started)
 
 
-def dispatch_ci(repo, ref, token):
-    """Start CI on ref. A merge made with GITHUB_TOKEN starts no push run."""
-    code, out = call("POST", f"/repos/{repo}/actions/workflows/{CI_WORKFLOW}/dispatches",
+def dispatch(repo, workflow, ref, token):
+    """Start a workflow_dispatch run of workflow on ref."""
+    code, out = call("POST", f"/repos/{repo}/actions/workflows/{workflow}/dispatches",
                      token, {"ref": ref})
     if code != 204:
-        print(f"CI DISPATCH FAILED on {ref}: {code} {out}")
+        print(f"DISPATCH FAILED for {workflow} on {ref}: {code} {out}")
         return False
-    print(f"started {CI_WORKFLOW} on {ref}")
+    print(f"started {workflow} on {ref}")
     return True
 
 
