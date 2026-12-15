@@ -14,7 +14,7 @@ Continuity reads conversation exports from five tools. This page says how to get
 
 The Claude Code and Codex folder paths come from the community schemas linked below.
 
-Large Claude exports can arrive as several ZIP files, per Anthropic's help page. Continuity reads one ZIP at a time today, so extract them and choose the `conversations.json` from each export separately.
+Large Claude exports can arrive as several ZIP files, per Anthropic's help page. You can select multiple ZIPs together when they contain one compatible dataset. If each ZIP contains its own `conversations.json`, import them separately.
 
 ## How sure we are
 

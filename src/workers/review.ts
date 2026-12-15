@@ -15,21 +15,25 @@ const picked=(item:ExtractedItem|UnclassifiedUnit)=>({
 export class Review {
   items:ExtractedItem[]
   unclassified:UnclassifiedUnit[]
+  /** Unclassified passages counted but not kept for review. */
+  readonly unclassifiedOmitted:number
   private itemTextUnits:number
   constructor(readonly projection:Projection) {
     const results=extractCandidates(projection.sources)
     this.items=results.items
     this.unclassified=results.unclassified
+    this.unclassifiedOmitted=results.unclassifiedOmitted
     this.itemTextUnits=this.items.reduce((n,i)=>n+i.text.length,0)
   }
+  get unclassifiedTotal() {return this.unclassified.length+this.unclassifiedOmitted}
   get(id:unknown) {
     const item=this.items.find(i=>i.id===id)??this.unclassified.find(i=>i.id===id)
     if(!item) throw new Error('This item is no longer current. Refresh the review list.')
     return item
   }
   listing(unclassified:boolean,category:unknown,offset:unknown) {
-    const items=unclassified?this.unclassified:this.items.filter(i=>!category||i.category===category)
-    return page(items,offset,picked)
+    if(unclassified) return {...page(this.unclassified,offset,picked),omitted:this.unclassifiedOmitted}
+    return page(this.items.filter(i=>!category||i.category===category),offset,picked)
   }
   classify(itemId:unknown,category:unknown) {
     const index=this.unclassified.findIndex(i=>i.id===itemId)
@@ -108,6 +112,6 @@ export class Review {
   summary() {
     const included=this.items.filter(i=>i.included).length
     return {total:this.items.length,included,excluded:this.items.length-included,reviewed:this.items.filter(i=>i.reviewed).length,
-      approvedForReuse:this.items.filter(i=>i.approvedForReuse).length,unclassified:this.unclassified.length}
+      approvedForReuse:this.items.filter(i=>i.approvedForReuse).length,unclassified:this.unclassifiedTotal}
   }
 }

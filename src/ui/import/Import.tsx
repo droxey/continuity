@@ -13,7 +13,7 @@ export function ImportView({onImport,onSample,busy}:{onImport:(files:File[])=>vo
           onDrop={event=>{event.preventDefault();setDrag(false);if(!busy&&event.dataTransfer.files.length)onImport(Array.from(event.dataTransfer.files));}}>
           <span className="file-symbol" aria-hidden="true"><span>↑</span></span>
           <h3>Drop your export here</h3>
-          <p>One ZIP archive, conversation JSON files or session JSONL files</p>
+          <p>ZIP archives, conversation JSON files or session JSONL files</p>
           <input ref={input} type="file" multiple accept=".zip,.json,.jsonl,application/zip,application/json"
             aria-label="Choose export files" className="sr-only" tabIndex={-1} disabled={busy}
             onChange={event=>{const files=Array.from(event.target.files??[]);event.target.value="";if(files.length)onImport(files);}}/>
@@ -22,7 +22,7 @@ export function ImportView({onImport,onSample,busy}:{onImport:(files:File[])=>vo
       </div>
       <aside className="intake-note"><h2>Before you import</h2>
         <dl><dt>Accepted formats</dt><dd>ChatGPT or Claude export ZIP or <code>conversations.json</code>, ChatGPT numbered JSON shards, Grok <code>prod-grok-backend.json</code>, or Claude Code and Codex CLI session <code>.jsonl</code> files.</dd>
-          <dt>File size limits</dt><dd>Up to 32 MiB of selected files and 16 MiB of decompressed JSON.</dd>
+          <dt>File size limits</dt><dd>ChatGPT and Claude exports over 1 GB can work, up to 4 GiB of conversation JSON. Each conversation or Grok file is limited to 128 MiB. Session logs are limited to 128 MiB of parsed line bytes, excluding skipped lines and line feed separators. Attachments are only listed.</dd>
           <dt>File handling</dt><dd>Your browser reads the files on this device. Your original export stays intact.</dd></dl>
       </aside>
     </section>

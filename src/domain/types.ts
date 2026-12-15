@@ -1,10 +1,13 @@
 import type { ProviderId } from '../core/providers/types'
 export const categories = ['instructions','preferences','project context','decisions','tasks','workflows','knowledge'] as const
 export type Category = typeof categories[number]
+// Import streams ZIP entries and JSON records, so byte limits bound work, not memory.
+// Memory is bounded by one record (recordBytes, values) plus the retained text (textUnits).
 export const limits = Object.freeze({
-  inputBytes: 32 * 1024 ** 2, jsonBytes: 16 * 1024 ** 2, entries: 2000, conversations: 1000,
-  nodes: 20000, edges: 40000, values: 200000, depth: 32, parts: 40000,
-  textUnits: 2000000, stringBytes: 64 * 1024, workerBytes: 128 * 1024, pageSize: 50,
+  inputBytes: 64 * 1024 ** 3, jsonBytes: 4 * 1024 ** 3, recordBytes: 128 * 1024 ** 2,
+  entries: 200000, directoryBytes: 64 * 1024 ** 2, conversations: 100000,
+  nodes: 5000000, edges: 10000000, values: 2000000, depth: 32, parts: 5000000,
+  textUnits: 400000000, stringBytes: 4 * 1024 ** 2, workerBytes: 128 * 1024, pageSize: 50,
 })
 export type Limits = Readonly<Record<keyof typeof limits, number>>
 export type Branch = 'active' | 'alternative'

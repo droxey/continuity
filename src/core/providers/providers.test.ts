@@ -2,8 +2,8 @@ import { expect, test } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
 import { detectRecord } from './detect'
 import { adapt } from './adapters'
-import { readExport } from '../import'
-import { normalize } from '../normalize'
+import { readExport, streamExport } from '../import'
+import { Normalizer, normalize } from '../normalize'
 import { limits } from '../../domain/types'
 import { record } from '../../../tests/core/fixtures/records'
 import { claudeCodeLines, claudeConversation, codexLines, grokExport, jsonl } from '../../../tests/core/fixtures/providers'
@@ -82,7 +82,7 @@ test('Codex adapter reads response_item messages once and counts other items as 
 })
 
 test('imports a Claude conversations.json and carries the provider into the report and source refs', async () => {
-  const bundle = normalize(await readExport([file('conversations.json', JSON.stringify([claudeConversation()]))]))
+  const bundle = await normalize(await readExport([file('conversations.json', JSON.stringify([claudeConversation()]))]))
   expect(bundle.report.blocked).toBe(false)
   expect(bundle.report.provider).toBe('claude')
   expect(bundle.sources.map(s => [s.text, s.role, s.branch, s.conversation, s.parent])).toEqual([
@@ -101,7 +101,7 @@ test('imports a Grok export from a ZIP and inventories ancillary files', async (
   })
   const intake = await readExport([new File([new Uint8Array(zip)], 'grok.zip')])
   expect(intake.files.filter(f => f.selected).map(f => f.records)).toEqual([1])
-  const bundle = normalize(intake)
+  const bundle = await normalize(intake)
   expect(bundle.report.provider).toBe('grok')
   expect(bundle.sources.map(s => s.text)).toEqual(['We decided to pilot the list in January.', 'January works for the pilot.'])
   expect(bundle.report.issues.map(i => i.code)).toContain('excluded-files')
@@ -113,7 +113,7 @@ test('imports Claude Code sessions from several project folders and skips prompt
     'projects/-work-b/s2.jsonl': strToU8(jsonl(claudeCodeLines('s2'))),
     'history.jsonl': strToU8(jsonl([{ display: 'old prompt', project: '/work/a' }])),
   })
-  const bundle = normalize(await readExport([new File([new Uint8Array(zip)], 'claude-code.zip')]))
+  const bundle = await normalize(await readExport([new File([new Uint8Array(zip)], 'claude-code.zip')]))
   expect(bundle.report.blocked).toBe(false)
   expect(bundle.report.provider).toBe('claude-code')
   expect(bundle.report.counts.conversations).toBe(2)
@@ -122,23 +122,23 @@ test('imports Claude Code sessions from several project folders and skips prompt
 })
 
 test('imports loose Codex rollout files', async () => {
-  const bundle = normalize(await readExport([file('rollout-2026-04-05T06-07-08-a.jsonl', jsonl(codexLines('a'))), file('rollout-b.jsonl', jsonl(codexLines('b')))]))
+  const bundle = await normalize(await readExport([file('rollout-2026-04-05T06-07-08-a.jsonl', jsonl(codexLines('a'))), file('rollout-b.jsonl', jsonl(codexLines('b')))]))
   expect(bundle.report.provider).toBe('codex')
   expect(bundle.sources.map(s => s.text)).toEqual(['Please keep the test names short.', 'Short test names it is.', 'Please keep the test names short.', 'Short test names it is.'])
 })
 
 test('reports duplicates once and blocks identifier collisions for linear providers', async () => {
-  const same = normalize(await readExport([file('conversations.json', JSON.stringify([claudeConversation(), claudeConversation()]))]))
+  const same = await normalize(await readExport([file('conversations.json', JSON.stringify([claudeConversation(), claudeConversation()]))]))
   expect(same.report.counts.duplicates).toBe(1)
   expect(same.refs.get('S1')).toHaveLength(2)
   const other = { ...claudeConversation(), name: 'Different' }
-  const clash = normalize(await readExport([file('conversations.json', JSON.stringify([claudeConversation(), other]))]))
+  const clash = await normalize(await readExport([file('conversations.json', JSON.stringify([claudeConversation(), other]))]))
   expect(clash.report.blocked).toBe(true)
   expect(clash.report.issues.map(i => i.code)).toContain('identity-collision')
 })
 
 test('blocks a dataset that mixes providers', async () => {
-  const bundle = normalize(await readExport([file('conversations.json', JSON.stringify([record(), claudeConversation()]))]))
+  const bundle = await normalize(await readExport([file('conversations.json', JSON.stringify([record(), claudeConversation()]))]))
   expect(bundle.report.blocked).toBe(true)
   expect(bundle.report.issues.map(i => i.code)).toContain('mixed-providers')
 })
@@ -154,8 +154,8 @@ test('prefers JSON datasets over session logs, rejects two Grok files, flags mal
 test('linear providers respect the shared text limits', async () => {
   const intake = await readExport([file('conversations.json', JSON.stringify([claudeConversation()]))])
   const { limits } = await import('../../domain/types')
-  expect(() => normalize(intake, { ...limits, parts: 1 })).toThrow(/limit/i)
-  expect(() => normalize(intake, { ...limits, textUnits: 5 })).toThrow(/limit/i)
+  await expect(normalize(intake, { ...limits, parts: 1 })).rejects.toThrow(/limit/i)
+  await expect(normalize(intake, { ...limits, textUnits: 5 })).rejects.toThrow(/limit/i)
 })
 
 test('Claude Code shell output, command echoes and compact summaries stay out of sources', () => {
@@ -193,7 +193,7 @@ test('Claude Code subagent logs that share the parent session id import as separ
     'projects/-work-a/s1.jsonl': strToU8(jsonl(claudeCodeLines('s1'))),
     'projects/-work-a/s1/subagents/agent-a1.jsonl': strToU8(jsonl(agent)),
   })
-  const bundle = normalize(await readExport([new File([new Uint8Array(zip)], 'cc.zip')]))
+  const bundle = await normalize(await readExport([new File([new Uint8Array(zip)], 'cc.zip')]))
   expect(bundle.report.blocked).toBe(false)
   expect(bundle.report.counts.conversations).toBe(2)
 })
@@ -201,12 +201,57 @@ test('Claude Code subagent logs that share the parent session id import as separ
 test('oversized or truncated JSONL lines are skipped with a warning, not fatal', async () => {
   const big = { ...claudeCodeLines()[3], message: { role: 'user', content: [{ type: 'tool_result', content: 'x'.repeat(70 * 1024) }] } }
   const text = jsonl([...claudeCodeLines(), big]) + '{"type":"user","sessionId":"cc-session-1","message":{"role":"us'
-  const intake = await readExport([file('s.jsonl', text)])
+  const intake = await readExport([file('s.jsonl', text)], { ...limits, stringBytes: 64 * 1024 })
   expect(intake.issues.find(i => i.code === 'unreadable-lines')?.detail).toMatch(/2 lines/)
-  const bundle = normalize(intake)
+  const bundle = await normalize(intake)
   expect(bundle.report.blocked).toBe(false)
   expect(bundle.sources.map(s => s.text)).toContain('Always cite the source file.')
   await expect(readExport([file('s.jsonl', jsonl(claudeCodeLines()))], { ...limits, values: 5 })).rejects.toThrow(/value limit/i)
+})
+
+test('skips oversized and deeply nested JSONL lines and keeps the following session messages', async () => {
+  const valid = jsonl(claudeCodeLines())
+  const oversized = JSON.stringify({ text: 'x'.repeat(32768) })
+  const deep = `${'['.repeat(40)}0${']'.repeat(40)}`
+  const intake = await readExport([file('s.jsonl', `${oversized}\n${deep}\n{oops\n${valid}`)], { ...limits, recordBytes: 16384 })
+  expect(intake.issues.find(i => i.code === 'unreadable-lines')?.detail).toMatch(/3 lines/)
+  const bundle = await normalize(intake)
+  expect(bundle.report.blocked).toBe(false)
+  expect(bundle.sources.map(s => s.text)).toContain('Always cite the source file.')
+})
+
+test('accepts a BOM only at the start of a JSONL file', async () => {
+  const intake = await readExport([file('s.jsonl', '\uFEFF{"keep":1}\n\uFEFF{"skip":2}\n\uFEFF\n{"keep":3}\n')])
+  expect(intake.records[0].value).toEqual([{keep:1},{keep:3}])
+  expect(intake.issues.find(i => i.code === 'unreadable-lines')?.detail).toMatch(/2 lines/)
+  const afterBlank = await readExport([file('s.jsonl', '\n\uFEFF{"skip":1}\n{"keep":2}\n')])
+  expect(afterBlank.records[0].value).toEqual([{keep:2}])
+  expect(afterBlank.issues.find(i => i.code === 'unreadable-lines')?.detail).toMatch(/1 lines/)
+})
+
+test('rejects invalid UTF-8 even in oversized or truncated JSONL lines', async () => {
+  const bytes = new TextEncoder()
+  for (const payload of [
+    new Uint8Array([...bytes.encode('{}\n"'),0xff,...bytes.encode('"\n')]),
+    new Uint8Array([...bytes.encode('x'.repeat(20)),0xff,10]),
+    new Uint8Array([...bytes.encode('{}\n"'),0xe2,0x82]),
+  ]) {
+    await expect(readExport([new File([payload],'s.jsonl')], { ...limits, recordBytes: 8 })).rejects.toThrow(/invalid UTF-8/i)
+  }
+})
+
+test('streams provider sessions into the normalizer and keeps JSONL warnings', async () => {
+  const normalizer = new Normalizer()
+  const result = await streamExport([file('session.jsonl', `{bad\n${jsonl(codexLines())}`)], normalizer)
+  const bundle = normalizer.finish(result)
+  expect(bundle.report.provider).toBe('codex')
+  expect(bundle.report.issues.map(i => i.code)).toContain('unreadable-lines')
+  expect(bundle.sources.map(s => s.text)).toContain('Please keep the test names short.')
+})
+
+test('enforces the JSONL value budget across session files', async () => {
+  const files=[file('a.jsonl', '{"x":1}\n'),file('b.jsonl', '{"x":1}\n')]
+  await expect(readExport(files, { ...limits, values: 5 })).rejects.toThrow(/value limit/i)
 })
 
 test('Grok regenerated replies off the final path are alternative branches', () => {
@@ -218,8 +263,8 @@ test('Grok regenerated replies off the final path are alternative branches', () 
 })
 
 test('unrecognized records get a provider-neutral error', async () => {
-  const log = normalize(await readExport([file('s.jsonl', jsonl([{ type: 'other' }]))]))
+  const log = await normalize(await readExport([file('s.jsonl', jsonl([{ type: 'other' }]))]))
   expect(log.report.issues.find(i => i.level === 'error')?.detail).toMatch(/Claude Code or Codex/)
-  const json = normalize(await readExport([file('conversations.json', '[{}]')]))
+  const json = await normalize(await readExport([file('conversations.json', '[{}]')]))
   expect(json.report.issues.find(i => i.level === 'error')?.detail).toMatch(/ChatGPT.*Claude.*Grok/)
 })

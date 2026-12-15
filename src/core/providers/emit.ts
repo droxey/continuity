@@ -1,5 +1,6 @@
 import type { Counts, Issue, Limits, SourceRef, SourceText } from '../../domain/types'
 import { adapt } from './adapters'
+import { digest } from '../import'
 import type { ProviderId } from './types'
 
 /** Normalizer state shared by every provider, so limits and labels stay continuous across one dataset. */
@@ -8,23 +9,23 @@ export interface EmitState {
   counts: Counts
   sources: SourceText[]
   refs: Map<string, SourceRef[]>
-  seen: Map<string, { serialized: string; sources: string[] }>
+  seen: Map<string, { hash: string; sources: string[] }>
   units: { value: number }
   issue: (level: Issue['level'], code: string, detail: string) => void
 }
 
 /** Turn one record of a linear provider into source texts and locators. */
-export function emitLinear(state: EmitState, provider: Exclude<ProviderId, 'chatgpt'>, row: { value: unknown; file: string; index: number }, fileLabel: string) {
+export async function emitLinear(state: EmitState, provider: Exclude<ProviderId, 'chatgpt'>, row: { value: unknown; file: string; index: number }, fileLabel: string) {
   const { caps, counts } = state
   const label = `${fileLabel}, record ${row.index + 1}`
   const result = adapt(provider, row.value, `${row.file}#${row.index}`)
   if (!result.ok) { state.issue('error', result.code, `${label}. ${result.detail}`); return }
   for (const warning of result.warnings) state.issue('warning', warning.code, `${label}. ${warning.detail}`)
   const { conversation } = result
-  const key = `${provider}:${conversation.id}`, serialized = JSON.stringify(row.value)
+  const key = `${provider}:${conversation.id}`, hash = await digest(JSON.stringify(row.value))
   const previous = state.seen.get(key)
   if (previous) {
-    if (previous.serialized !== serialized) { state.issue('error', 'identity-collision', `${label}. Different conversations have the same identifier. Choose compatible files.`); return }
+    if (previous.hash !== hash) { state.issue('error', 'identity-collision', `${label}. Different conversations have the same identifier. Choose compatible files.`); return }
     counts.duplicates++
     for (const sid of previous.sources) {
       const list = state.refs.get(sid)!
@@ -33,7 +34,7 @@ export function emitLinear(state: EmitState, provider: Exclude<ProviderId, 'chat
     return
   }
   const sourceIds: string[] = []
-  state.seen.set(key, { serialized, sources: sourceIds })
+  state.seen.set(key, { hash, sources: sourceIds })
   const name = `C${++counts.conversations}`
   counts.opaque += conversation.opaque
   let parent: string | null = null
