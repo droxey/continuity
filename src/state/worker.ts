@@ -1,9 +1,6 @@
-import { DownloadBuffer } from "./download";
-
 interface Pending {
   resolve: (result: unknown) => void;
   reject: (reason: Error) => void;
-  chunks?: DownloadBuffer;
   progress?: Progress;
 }
 
@@ -19,7 +16,7 @@ export class AnalysisClient {
     if (this.worker) return this.worker;
     const worker = new Worker(new URL("../workers/analysis.worker.ts", import.meta.url), {type:"module"});
     worker.addEventListener("message", event => {
-      const {id, chunk, ok, error, data, progress, read, total} = event.data;
+      const {id, ok, error, data, progress, read, total} = event.data;
       const entry = this.pending.get(id);
       if (!entry) return;
       if (typeof progress === "number") {
@@ -27,16 +24,11 @@ export class AnalysisClient {
         entry.progress?.(Math.max(0, Math.min(100, progress)), size);
         return;
       }
-      if (chunk instanceof ArrayBuffer && entry.chunks) {
-        entry.chunks.append(chunk);
-        return;
-      }
       if (typeof ok !== "boolean") return;
       this.pending.delete(id);
       if (ok) {
-        entry.resolve(entry.chunks ? {...data, file:entry.chunks.finish(data.mime)} : data);
+        entry.resolve(data);
       } else {
-        entry.chunks?.cancel();
         entry.reject(new Error(typeof error === "string" ? error : "Analysis failed."));
       }
     });
@@ -49,7 +41,7 @@ export class AnalysisClient {
     return new Promise((resolve, reject) => {
       const worker = this.start();
       const id = ++this.serial;
-      this.pending.set(id, {resolve: value => resolve(value as T), reject, progress, chunks:op === "download" ? new DownloadBuffer() : undefined});
+      this.pending.set(id, {resolve: value => resolve(value as T), reject, progress});
       try { worker.postMessage({...fields, op, id}); }
       catch { this.pending.delete(id); reject(new Error("Could not transfer that input to the local worker.")); }
     });
@@ -59,7 +51,6 @@ export class AnalysisClient {
     this.worker?.terminate();
     this.worker = undefined;
     for (const entry of this.pending.values()) {
-      entry.chunks?.cancel();
       entry.reject(new Error(reason));
     }
     this.pending.clear();

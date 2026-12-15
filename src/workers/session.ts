@@ -1,13 +1,13 @@
 import {streamExport,type Progress} from '../core/import'
 import {Normalizer,object} from '../core/normalize'
 import {sampleFile} from '../core/sample'
-import {limits,type ImportBundle,type SourceText} from '../domain/types'
+import {type ImportBundle,type SourceText} from '../domain/types'
 import {buildContinuityPackage} from '../export'
 import {decisionFor,privacyFingerprint,projectPrivacy,scanPrivacy,type PrivacyPolicy} from '../privacy'
 import {Review} from './review'
 import {packet,validateReceipt} from './jev'
 import {integer,page,textSlice} from './transfer'
-export {page,transferChunks} from './transfer'
+export {page} from './transfer'
 
 type Fields=Record<string,unknown>
 type Projection=ReturnType<typeof projectPrivacy>
@@ -68,7 +68,7 @@ export class AnalysisSession {
     if(this.drafts?.key!==key) this.drafts={key,projection:validatedProjection(bundle,policy,removal)}
     return this.drafts.projection
   }
-  async run(op:string,fields:Fields={},chunk?:(bytes:ArrayBuffer)=>void,progress?:(p:Progress)=>void):Promise<unknown> {
+  async run(op:string,fields:Fields={},progress?:(p:Progress)=>void):Promise<unknown> {
     if(op==='sample' || op==='import') {
       this.invalidate();this.bundle=undefined
       const files=op==='sample'?[sampleFile()]:fields.files
@@ -183,10 +183,8 @@ export class AnalysisSession {
         }
         return reply
       }
-      if(!chunk) throw new Error('Download destination is unavailable.')
-      const slice=limits.workerBytes-256
-      for(let at=0;at<result.size;at+=slice) chunk(await result.file.slice(at,at+slice).arrayBuffer())
-      return {filename:result.filename,mime:result.mime,bytes:result.size}
+      // Post the Blob itself: the page gets a handle to the same bytes, not a second copy.
+      return {filename:result.filename,mime:result.mime,bytes:result.size,file:result.file}
     }
     throw new Error('Unknown local analysis request.')
   }

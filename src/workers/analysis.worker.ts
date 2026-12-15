@@ -11,7 +11,7 @@ self.addEventListener('message',event=>{
   tail=tail.then(async()=>{
     try {
       let shown=-1
-      const data=await current.run(op,fields,chunk=>self.postMessage({id,chunk},{transfer:[chunk]}),({bytes,total})=>{
+      const data=await current.run(op,fields,({bytes,total})=>{
         // Send at most one message per whole percent so a large import does not flood the page.
         const percent=total?Math.floor(bytes*100/total):100
         if(percent!==shown) {shown=percent;self.postMessage({id,progress:percent,read:bytes,total})}
