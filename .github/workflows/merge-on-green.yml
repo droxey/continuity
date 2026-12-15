@@ -1,0 +1,43 @@
+name: Merge on green
+
+# Squash-merges droxey's ready (non-draft) same-repo PRs once CI passes.
+# Runs from main's copy of this file and never checks out PR code.
+# Keep a PR open as a draft to stop it merging on its own.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: PR number to check and merge if green
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  statuses: read
+
+concurrency:
+  group: merge-on-green
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Merge on green
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - run: python3 -m unittest discover -s .github/scripts
+      - run: python3 .github/scripts/trusted_automerge.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
