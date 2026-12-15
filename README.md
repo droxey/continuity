@@ -28,13 +28,54 @@ Use Node.js 24 or later and npm. Node.js 26 was used for the build and tests.
 
 ## Review an export
 
-1. Choose your export. Continuity accepts ChatGPT or Claude ZIPs or `conversations.json`, ChatGPT numbered JSON shards, a Grok ZIP or `prod-grok-backend.json`, and Claude Code or Codex CLI session `.jsonl` files. See [how to get each export](docs/providers/README.md). You can also try the synthetic sample. ChatGPT and Claude conversation arrays stream one conversation at a time, including in Zip64 archives over 1 GB. The limits are 4 GiB of conversation JSON, 128 MiB per conversation or Grok file, 128 MiB of parsed line bytes per session log, and 200,000 files in a ZIP. Skipped lines and line feed separators do not count toward the session limit. Attachments are listed but not read. A progress bar shows how much JSON the app has read, and Cancel stops the import.
+1. Choose your export, or try the synthetic sample. The next two sections list the files Continuity accepts and its size limits. A progress bar shows how much of the export the app has read. Cancel stops the import.
 2. Read the validation report and acknowledge its findings.
 3. Review personal-data findings and choose what to keep, remove, or replace. You can mark missed text manually.
 4. Review extracted items against their sources. Choose what to include and explicitly approve instructions you want to reuse.
-5. Preview and download the package as Markdown, JSON, or ZIP.
+5. Preview the package in the format you want, then download it. See [download formats](#download-formats).
 
 The session stays in this tab's memory. Resetting the session clears its review decisions and imported text from the tab. It does not change your original files. Save the package before resetting or closing the tab.
+
+## What you can import
+
+Continuity reads exports from five AI chat tools. See [how to get each export](docs/providers/README.md).
+
+| Tool | Files to choose |
+| --- | --- |
+| ChatGPT | The export ZIP, `conversations.json`, or numbered `conversations-NNN.json` shards from one export. |
+| Claude | The export ZIP or its `conversations.json`. You can select the ZIPs of one split export together. |
+| Grok | The export ZIP or its `prod-grok-backend.json`. |
+| Claude Code | One or more session `.jsonl` files, or a ZIP of the `projects` folder. |
+| Codex CLI | One or more rollout `.jsonl` files, or a ZIP of the `sessions` folder. |
+
+One import holds one tool's export. Choose ZIP files or extracted files, not both. The app lists attachments and other files in the export but doesn't read them. It also skips the `history.jsonl` prompt index, because that file holds no replies.
+
+## Size limits
+
+ChatGPT and Claude conversation files stream one conversation at a time. This means an export ZIP over 1 GB can work, including Zip64 archives. These limits apply to one import.
+
+| What | Limit |
+| --- | --- |
+| Conversation files the app reads (JSON and JSONL) | 4 GiB in total |
+| Chat text the app keeps for review | 400 million characters |
+| One ChatGPT or Claude conversation | 128 MiB |
+| One Grok `prod-grok-backend.json` file | 128 MiB |
+| One Claude Code or Codex session log | 128 MiB of parsed lines |
+| Conversations and session logs | 100,000 combined |
+| Files in a ZIP, or files you select | 200,000 |
+| All selected files together | 64 GiB |
+
+A session log line that is too large or not valid JSON is skipped, and the validation report counts it. Skipped lines and line feeds don't count toward the 128 MiB session limit. A MiB is 1,048,576 bytes, and a GiB is 1,024 MiB.
+
+## Download formats
+
+You choose one format on the package page.
+
+| Format | File | What's inside |
+| --- | --- | --- |
+| ZIP bundle | `continuity.zip` | `continuity.json`, `continuity.md`, and `manifest.json` |
+| Markdown | `continuity.md` | The package as readable Markdown |
+| JSON | `continuity.json` | The package as structured JSON |
 
 ## Privacy and Jev
 
