@@ -11,7 +11,7 @@ def pr(**over):
         "number": 12, "state": "open", "draft": False,
         "user": {"login": "droxey"},
         "head": {"ref": "feat/x", "sha": "abc", "repo": {"full_name": REPO}},
-        "base": {"repo": {"full_name": REPO}},
+        "base": {"ref": "main", "repo": {"full_name": REPO}},
         "title": "feat: x", "body": "", "labels": [],
         "mergeable_state": "clean",
     }
@@ -87,6 +87,57 @@ class PickTargets(unittest.TestCase):
 
     def test_other_events_target_nothing(self):
         self.assertEqual(gate.pick_targets({}, "push", [{"number": 1, "head": {"sha": "a"}}]), [])
+
+
+class MergeOne(unittest.TestCase):
+    """merge_one against a fake GitHub API."""
+
+    def run_with(self, pr_state, merge_reply=(200, {"merged": True, "sha": "m"}), dispatch_code=204):
+        calls = []
+
+        def fake(method, path, token, body=None):
+            calls.append((method, path, body))
+            if path == f"/repos/{REPO}/pulls/12":
+                return 200, pr_state
+            if "check-runs" in path:
+                return 200, {"check_runs": GREEN}
+            if path.endswith("/status?per_page=100"):
+                return 200, {"statuses": []}
+            if path.endswith("/merge"):
+                return merge_reply
+            if path.endswith("/dispatches"):
+                return dispatch_code, {}
+            return 404, {}
+
+        real, gate.call = gate.call, fake
+        try:
+            ok = gate.merge_one(REPO, 12, "t")
+        finally:
+            gate.call = real
+        writes = [(m, p, b) for m, p, b in calls if m != "GET"]
+        return ok, writes
+
+    def test_merge_then_dispatches_ci_on_main(self):
+        ok, writes = self.run_with(pr())
+        self.assertTrue(ok)
+        self.assertEqual(writes, [
+            ("PUT", f"/repos/{REPO}/pulls/12/merge", {"merge_method": "squash", "sha": "abc"}),
+            ("POST", f"/repos/{REPO}/actions/workflows/ci.yml/dispatches", {"ref": "main"}),
+        ])
+
+    def test_held_pr_writes_nothing(self):
+        ok, writes = self.run_with(pr(draft=True))
+        self.assertTrue(ok)
+        self.assertEqual(writes, [])
+
+    def test_failed_merge_does_not_dispatch(self):
+        ok, writes = self.run_with(pr(), merge_reply=(405, {"message": "no"}))
+        self.assertFalse(ok)
+        self.assertEqual([w[0] for w in writes], ["PUT"])
+
+    def test_failed_dispatch_fails_the_run(self):
+        ok, _ = self.run_with(pr(), dispatch_code=403)
+        self.assertFalse(ok)
 
 
 if __name__ == "__main__":

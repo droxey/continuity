@@ -8,6 +8,8 @@ Garden work, at least one check run other than this workflow's own job,
 every other check run completed/success, every commit status present
 success, and mergeable_state exactly clean. Everything is re-read right
 before the merge, and the merge is pinned to the head sha that passed.
+After a merge it dispatches CI on the base branch, since a GITHUB_TOKEN
+merge starts no push run.
 Open a PR as a draft to keep it out of this. This script never checks out
 or executes PR code and never approves a PR.
 """
@@ -20,6 +22,7 @@ import urllib.error
 import urllib.request
 
 OWN_JOB = "Merge on green"
+CI_WORKFLOW = "ci.yml"
 GARDEN = re.compile(r"\b(gardening|weeds?|garden)\b", re.IGNORECASE)
 API = "https://api.github.com"
 
@@ -133,6 +136,17 @@ def merge_one(repo, number, token):
         print(f"MERGE FAILED for #{number}: {code} {out}")
         return False
     print(f"#{number} squash merged: {out.get('sha')} {out.get('message')}")
+    return dispatch_ci(repo, pr["base"]["ref"], token)
+
+
+def dispatch_ci(repo, ref, token):
+    """Start CI on ref. A merge made with GITHUB_TOKEN starts no push run."""
+    code, out = call("POST", f"/repos/{repo}/actions/workflows/{CI_WORKFLOW}/dispatches",
+                     token, {"ref": ref})
+    if code != 204:
+        print(f"CI DISPATCH FAILED on {ref}: {code} {out}")
+        return False
+    print(f"started {CI_WORKFLOW} on {ref}")
     return True
 
 
