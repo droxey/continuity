@@ -21,11 +21,19 @@ function isPhoneInBuildIdentifier(text: string, start: number, end: number): boo
   return /(?:^|\b)build\+\d+[ \t]*$/i.test(prefix) && /^-[a-z][a-z0-9]*\b/i.test(suffix);
 }
 
+// A version pin (pkg@1.2.3) has no letter in its last label, and an scp-style
+// remote (git@host:path) runs straight into a path after the colon.
+function isPinOrRemote(text: string, end: number, value: string): boolean {
+  const lastLabel = value.slice(value.lastIndexOf('.') + 1);
+  return !/[a-z]/i.test(lastLabel) || /^:[\w~./-]/.test(text.slice(end, end + 2));
+}
+
 export function* localMatches(text: string): Generator<Match> {
   for (const {category, pattern} of patterns) {
     for (const match of text.matchAll(pattern)) {
       const value = match[0];
       if (category === 'PD-032' && value.split('.').some(octet => Number(octet) > 255)) continue;
+      if (category === 'PD-013' && isPinOrRemote(text, match.index + value.length, value)) continue;
       if (category === 'PD-014' && isPhoneInBuildIdentifier(text, match.index, match.index + value.length)) continue;
       yield {start: match.index, end: match.index + value.length, category, value};
     }
