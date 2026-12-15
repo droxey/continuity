@@ -1,0 +1,41 @@
+name: Browser memory
+
+on:
+  workflow_dispatch:
+    inputs:
+      export_bytes:
+        description: Synthetic export size in bytes
+        default: '1300000000'
+  push:
+    branches: [feat/browser-memory-check]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Chrome memory on a large export
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: free -m && nproc
+      - run: node scripts/browser-memory/gen.mjs "$RUNNER_TEMP/conversations.json" "${{ inputs.export_bytes || '1300000000' }}"
+      - run: node scripts/browser-memory/measure-browser-memory.mjs "$RUNNER_TEMP/conversations.json" | tee browser-memory.log
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-memory
+          path: |
+            browser-memory-results.json
+            browser-memory.log
+          if-no-files-found: ignore
+          retention-days: 14
