@@ -4,6 +4,7 @@ interface Pending {
   resolve: (result: unknown) => void;
   reject: (reason: Error) => void;
   chunks?: DownloadBuffer;
+  progress?: (percent: number) => void;
 }
 
 export class AnalysisClient {
@@ -15,9 +16,13 @@ export class AnalysisClient {
     if (this.worker) return this.worker;
     const worker = new Worker(new URL("../workers/analysis.worker.ts", import.meta.url), {type:"module"});
     worker.addEventListener("message", event => {
-      const {id, chunk, ok, error, data} = event.data;
+      const {id, chunk, ok, error, data, progress} = event.data;
       const entry = this.pending.get(id);
       if (!entry) return;
+      if (typeof progress === "number") {
+        entry.progress?.(Math.max(0, Math.min(100, progress)));
+        return;
+      }
       if (chunk instanceof ArrayBuffer && entry.chunks) {
         entry.chunks.append(chunk);
         return;
@@ -36,11 +41,11 @@ export class AnalysisClient {
     return worker;
   }
 
-  call<T>(op: string, fields: Record<string, unknown> = {}): Promise<T> {
+  call<T>(op: string, fields: Record<string, unknown> = {}, progress?: (percent: number) => void): Promise<T> {
     return new Promise((resolve, reject) => {
       const worker = this.start();
       const id = ++this.serial;
-      this.pending.set(id, {resolve: value => resolve(value as T), reject, chunks:op === "download" ? new DownloadBuffer() : undefined});
+      this.pending.set(id, {resolve: value => resolve(value as T), reject, progress, chunks:op === "download" ? new DownloadBuffer() : undefined});
       try { worker.postMessage({...fields, op, id}); }
       catch { this.pending.delete(id); reject(new Error("Could not transfer that input to the local worker.")); }
     });
@@ -58,6 +63,6 @@ export class AnalysisClient {
 }
 
 export type Format = "zip" | "markdown" | "json";
-export type Page<T> = {rows:T[], total:number, nextOffset:number | null};
+export type Page<T> = {rows:T[], total:number, nextOffset:number | null, omitted?:number};
 export const emptyPage = {rows:[],total:0,nextOffset:null};
 export type PackagePreview = {filename:string,mime:string,bytes:number,excerpt:string,truncated:boolean,manifest:{remainingFindings:number,sourceCount:number,coverage:{catalogCategories:number,localPatternCategories:number,manualCategories:number}}};

@@ -1,6 +1,6 @@
 import {unzipSync} from 'fflate'
-import {readExport} from '../core/import'
-import {normalize,object} from '../core/normalize'
+import {streamExport,type Progress} from '../core/import'
+import {Normalizer,object} from '../core/normalize'
 import {sampleFile} from '../core/sample'
 import type {ImportBundle,SourceText} from '../domain/types'
 import {buildContinuityPackage} from '../export'
@@ -63,12 +63,14 @@ export class AnalysisSession {
     if(this.drafts?.key!==key) this.drafts={key,projection:validatedProjection(bundle,policy,removal)}
     return this.drafts.projection
   }
-  async run(op:string,fields:Fields={},chunk?:(bytes:ArrayBuffer)=>void):Promise<unknown> {
+  async run(op:string,fields:Fields={},chunk?:(bytes:ArrayBuffer)=>void,progress?:(p:Progress)=>void):Promise<unknown> {
     if(op==='sample' || op==='import') {
       this.invalidate();this.bundle=undefined
       const files=op==='sample'?[sampleFile()]:fields.files
       if(!Array.isArray(files) || files.some(f=>!(f instanceof Blob) || typeof (f as File).name!=='string')) throw new Error('Choose valid export files.')
-      this.bundle=normalize(await readExport(files as File[]))
+      const normalizer=new Normalizer()
+      const result=await streamExport(files as File[],normalizer,undefined,progress)
+      this.bundle=normalizer.finish(result)
       this.synthetic=op==='sample'
       return {ready:true}
     }
@@ -112,7 +114,7 @@ export class AnalysisSession {
     const confirmed=this.getConfirmed()
     if(op==='extract') {
       this.receipts.clear();this.prepared.clear();this.review=new Review(confirmed.projection)
-      return {total:this.review.items.length,unclassified:this.review.unclassified.length}
+      return {total:this.review.items.length,unclassified:this.review.unclassifiedTotal}
     }
     const review=this.getReview()
     if(op==='summary') return review.summary()
@@ -148,7 +150,7 @@ export class AnalysisSession {
       const format=formatOf(fields.format)
       const result=await buildContinuityPackage({format,items:review.items,sources:bundle.sources,policy:confirmed.policy,removal:confirmed.removal,
         excludedCount:report.counts.opaque+report.files.filter(f=>!f.selected).length,
-        omissions:{excludedReviewItems:review.items.filter(item=>!item.included).length,unclassifiedPassages:review.unclassified.length,
+        omissions:{excludedReviewItems:review.items.filter(item=>!item.included).length,unclassifiedPassages:review.unclassifiedTotal,
           opaqueContent:report.counts.opaque,unselectedFiles:report.files.filter(f=>!f.selected).length}})
       if(op==='packagePreview') {
         const member=['continuity.json','continuity.md','manifest.json'].includes(String(fields.member))?String(fields.member):'continuity.json'

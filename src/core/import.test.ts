@@ -1,9 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { strToU8,zipSync } from 'fflate'
-import { readExport } from './import'
+import { readExport, streamExport } from './import'
 import { limits } from '../domain/types'
 import { record,jsonFile } from '../../tests/core/fixtures/records'
 import { publishedExportRecord } from '../../tests/core/fixtures/published-export'
+import { zip64 } from '../../tests/core/fixtures/zip64'
 
 test('reads a redacted published-export record from direct JSON and ZIP', async () => {
   const payload = [publishedExportRecord]
@@ -123,4 +124,74 @@ test('rejects Unicode-equivalent duplicate names and ZIP symbolic links',async()
   await expect(readExport([new File([new Uint8Array(names)],'a.zip')])).rejects.toThrow(/duplicate/i)
   const symlink=zipSync({'conversations.json':[strToU8('[]'),{os:3,attrs:0xa1ff0000}]})
   await expect(readExport([new File([new Uint8Array(symlink)],'a.zip')])).rejects.toThrow(/symbolic/i)
+})
+
+/** A File whose whole-content readers fail, so tests prove the importer only streams. */
+class StreamOnlyFile extends File {
+  override arrayBuffer():Promise<ArrayBuffer> { throw new Error('Whole file was read') }
+  override text():Promise<string> { throw new Error('Whole file was read') }
+}
+test('streams JSON past the old 16 MiB, 1,000 conversation and 64 KiB part caps', async () => {
+  const long = 'L'.repeat(200 * 1024)
+  const rows = Array.from({ length: 1500 }, (_, i) => record(i ? `Message ${i} ${'x'.repeat(12000)}` : long, `c${i}`))
+  const file = new StreamOnlyFile([JSON.stringify(rows)], 'conversations.json')
+  expect(file.size).toBeGreaterThan(16 * 1024 ** 2)
+  const progress = vi.fn()
+  const result = await readExport([file], limits, progress)
+  expect(result.records).toHaveLength(1500)
+  expect(result.records[1499]).toMatchObject({ file: 'conversations.json', index: 1499 })
+  expect((result.records[0].value as ReturnType<typeof record>).mapping.leaf.message.content.parts[0]).toBe(long)
+  expect(progress).toHaveBeenLastCalledWith({ bytes: file.size, total: file.size })
+})
+test('reads Zip64 archives, including more than 65,535 entries', async () => {
+  const payload = strToU8(JSON.stringify([record()]))
+  const small = await readExport([new File([zip64({ 'export/conversations.json': payload, 'export/a.png': new Uint8Array(10) })], 'export.zip')])
+  expect(small.records).toHaveLength(1)
+  expect(small.files.map(f => f.name)).toEqual(['export/conversations.json', 'export/a.png'])
+  const many: Record<string, Uint8Array> = { 'conversations.json': payload }
+  for (let i = 0; i < 70000; i++) many[`files/${i}.png`] = new Uint8Array(1)
+  const result = await readExport([new File([zip64(many)], 'export.zip')])
+  expect(result.files).toHaveLength(70001)
+  expect(result.records).toHaveLength(1)
+}, 30000)
+test('rejects a Zip64 entry whose size lies, and limits the directory', async () => {
+  const payload = strToU8(JSON.stringify([record()]))
+  const archive = zip64({ 'conversations.json': payload })
+  const lied = new Uint8Array(archive)
+  const view = new DataView(lied.buffer)
+  const nameEnd = 30 + 'conversations.json'.length
+  view.setBigUint64(nameEnd + 4, 3n, true) // local uncompressed size
+  await expect(readExport([new File([lied], 'a.zip')])).rejects.toThrow(/ZIP/)
+  await expect(readExport([new File([archive], 'a.zip')], { ...limits, directoryBytes: 10 })).rejects.toThrow(/limit/)
+  await expect(readExport([new File([archive], 'a.zip')], { ...limits, entries: 0 })).rejects.toThrow(/limit/)
+})
+test('the dataset digest does not depend on the container or chunking', async () => {
+  const json = strToU8(JSON.stringify([record(), record('Second.', 'b')]))
+  const direct = await readExport([new File([json], 'conversations.json')])
+  const zipped = await readExport([new File([new Uint8Array(zipSync({ 'conversations.json': json }, { level: 9 }))], 'e.zip')])
+  expect(zipped.digest).toBe(direct.digest)
+  const other = await readExport([new File([strToU8(JSON.stringify([record()]))], 'conversations.json')])
+  expect(other.digest).not.toBe(direct.digest)
+})
+test('cancelling mid-stream stops reading', async () => {
+  const controller = new AbortController()
+  const rows = Array.from({ length: 50 }, (_, i) => record(`Row ${i}`, `r${i}`))
+  const seen: number[] = []
+  await expect(streamExport([jsonFile('conversations.json', rows)], { record: row => { seen.push(row.index); if (row.index === 2) controller.abort() } }, limits, undefined, controller.signal)).rejects.toThrow()
+  expect(seen.length).toBeLessThan(50)
+})
+test('reads Zip64 archives from streaming writers that use 4-byte data descriptors', async () => {
+  const payload = strToU8(JSON.stringify([record(), record('Second.', 'b')]))
+  const result = await readExport([new File([zip64({ 'conversations.json': payload, 'a.png': new Uint8Array(5) }, { streamed: true })], 'export.zip')])
+  expect(result.records).toHaveLength(2)
+  expect(result.files.map(f => f.name)).toEqual(['conversations.json', 'a.png'])
+})
+test('treats several ZIPs as one export and rejects ZIPs mixed with JSON', async () => {
+  const first = new File([new Uint8Array(zipSync({ 'conversations.json': strToU8(JSON.stringify([record()])) }))], 'part-1.zip')
+  const second = new File([new Uint8Array(zipSync({ 'notes.txt': strToU8('hi') }))], 'part-2.zip')
+  const result = await readExport([first, second])
+  expect(result.files.map(f => f.name)).toEqual(['part-1.zip/conversations.json', 'part-2.zip/notes.txt'])
+  expect(result.records).toHaveLength(1)
+  await expect(readExport([first, second], { ...limits, entries: 1 })).rejects.toThrow(/limit/)
+  await expect(readExport([first, jsonFile('conversations.json', [record()])])).rejects.toThrow(/not both/)
 })

@@ -1,13 +1,20 @@
 import { limits, type FileEntry, type Issue, type Limits } from '../domain/types'
 import { archiveEntries, checkPath, type Entry } from './archive'
-import { parseBounded } from './preflight'
+import { jsonArrayRecords } from './json-stream'
 
+export interface Row { value: unknown; file: string; index: number }
 export interface Intake {
-  records: { value: unknown; file: string; index: number }[]
+  records: Row[]
   issues: Issue[]
   files: FileEntry[]
   digest: string
 }
+/** Receives the file inventory first, then each conversation record in order. */
+export interface RecordSink {
+  inventory?: (files: readonly FileEntry[]) => void
+  record: (row: Row) => void | Promise<void>
+}
+export interface Progress { bytes: number; total: number }
 const enc = new TextEncoder()
 export async function digest(input: string | Uint8Array<ArrayBuffer>) {
   const value = await crypto.subtle.digest('SHA-256', typeof input === 'string' ? enc.encode(input) : input)
@@ -16,29 +23,65 @@ export async function digest(input: string | Uint8Array<ArrayBuffer>) {
 const pattern = /^conversations(?:-(\d+))?\.json$/
 const base = (path:string) => path.split('/').at(-1) ?? ''
 
-export async function readExport(files: readonly File[], caps:Limits = limits, progress?: (n:number)=>void, signal?:AbortSignal): Promise<Intake> {
-  signal?.throwIfAborted()
+/** List the files in one ZIP or in loose files. Provider-agnostic: nothing is read until an entry is streamed. */
+export async function openEntries(files: readonly File[], caps:Limits = limits): Promise<Entry[]> {
   if (!files.length) throw new Error('Choose a ChatGPT ZIP or conversation JSON files.')
-  if (files.length>caps.entries || files.reduce((n,f)=>n+f.size,0)>caps.inputBytes) throw new Error('Selected input exceeds the compact size or entry limit.')
+  if (files.length>caps.entries || files.reduce((n,f)=>n+f.size,0)>caps.inputBytes) throw new Error('Selected input exceeds the size or entry limit.')
   let entries: Entry[]
-  if (files.some(f=>/\.zip$/i.test(f.name))) {
-    if (files.length!==1) throw new Error('Choose one ZIP dataset, or choose extracted JSON shards together.')
-    entries=await archiveEntries(files[0],caps)
+  const zips=files.filter(f=>/\.zip$/i.test(f.name))
+  if (zips.length) {
+    if (zips.length!==files.length) throw new Error('Choose ZIP archives or extracted JSON files, not both.')
+    if (zips.length===1) entries=await archiveEntries(files[0],caps)
+    else {
+      // Several ZIPs form one export, such as a split download. Prefix each entry with its archive name.
+      entries=[]
+      for (const zip of zips) {
+        checkPath(zip.name)
+        for (const e of await archiveEntries(zip,caps)) entries.push({...e,name:`${zip.name}/${e.name}`})
+        if (entries.length>caps.entries) throw new Error('ZIP entry count exceeds the import limit.')
+      }
+    }
   } else {
     entries=files.map(f=>{
       const name=f.webkitRelativePath || f.name
       checkPath(name)
-      return { name, size:f.size, read:async(cap:number)=>{
-        if (f.size>cap) throw new Error('JSON byte limit exceeded.')
-        return new Uint8Array(await f.arrayBuffer())
-      }}
+      return { name, size:f.size, stream:()=>f.stream() as ReadableStream<Uint8Array> }
     })
   }
   const names=new Set(entries.map(e=>e.name.normalize('NFC')))
   if (names.size!==entries.length) throw new Error('Duplicate paths. Choose an unambiguous dataset.')
+  return entries
+}
+
+/** Digest fixed-size blocks so the result does not depend on how a stream chunks its bytes. */
+class BlockDigest {
+  private static size = 8 * 1024 ** 2
+  private block = new Uint8Array(BlockDigest.size)
+  private used = 0
+  private parts: Promise<string>[] = []
+  add(chunk: Uint8Array) {
+    for (let at=0; at<chunk.length;) {
+      const n=Math.min(chunk.length-at, BlockDigest.size-this.used)
+      this.block.set(chunk.subarray(at,at+n),this.used)
+      this.used+=n; at+=n
+      if (this.used===BlockDigest.size) this.flush()
+    }
+  }
+  private flush() {
+    this.parts.push(digest(this.block.slice(0,this.used)))
+    this.used=0
+  }
+  async finish() { this.flush(); return digest((await Promise.all(this.parts)).join(',')) }
+}
+
+/** Stream a ChatGPT export into `sink` one conversation at a time. */
+export async function streamExport(files: readonly File[], sink: RecordSink, caps:Limits = limits, progress?: (p:Progress)=>void, signal?:AbortSignal) {
+  signal?.throwIfAborted()
+  const entries=await openEntries(files,caps)
   const selected=entries.filter(e=>pattern.test(base(e.name)))
   if (!selected.length) throw new Error('No conversations.json or numeric conversation shards found.')
-  if (selected.reduce((n,e)=>n+e.size,0)>caps.jsonBytes) throw new Error('Combined JSON byte limit exceeded.')
+  const total=selected.reduce((n,e)=>n+e.size,0)
+  if (total>caps.jsonBytes) throw new Error('Combined JSON byte limit exceeded.')
   const roots = new Set(selected.map(e=> e.name.slice(0,e.name.length-base(e.name).length)))
   const shards=selected.filter(e=>base(e.name)!=='conversations.json')
   if (roots.size!==1 || (shards.length!==0 && shards.length!==selected.length)) throw new Error('Choose one dataset. Select only its compatible extracted JSON files.')
@@ -52,21 +95,34 @@ export async function readExport(files: readonly File[], caps:Limits = limits, p
   const selectedNames=new Set(selected.map(e=>e.name))
   const inventory:FileEntry[]=entries.map(e=>({name:e.name,bytes:e.size,selected:selectedNames.has(e.name)}))
   const inventoryByName=new Map(inventory.map(f=>[f.name,f]))
-  const budget={values:0}, records:Intake['records']=[], hashes:string[]=[]
-  let bytesRead=0
+  sink.inventory?.(inventory)
+  const hashes:string[]=[]
+  let bytes=0, conversations=0
   for (const entry of selected) {
     signal?.throwIfAborted()
-    const bytes=await entry.read(caps.jsonBytes-bytesRead)
-    bytesRead+=bytes.length
-    let text:string
-    try { text=new TextDecoder('utf-8',{fatal:true}).decode(bytes) } catch { throw new Error('Conversation JSON contains invalid UTF-8.') }
-    const data=parseBounded(text,caps,budget)
-    if (!Array.isArray(data)) throw new Error('Expected a conversation array. This JSON format is unsupported.')
-    if (records.length+data.length>caps.conversations) throw new Error('Conversation count limit exceeded.')
-    data.forEach((value,index)=>records.push({value,file:entry.name,index}))
-    inventoryByName.get(entry.name)!.records=data.length
-    hashes.push(await digest(bytes))
-    progress?.(hashes.length)
+    const blocks=new BlockDigest()
+    const counted=entry.stream().pipeThrough(new TransformStream<Uint8Array,Uint8Array>({transform(chunk,out){
+      bytes+=chunk.length
+      blocks.add(chunk)
+      out.enqueue(chunk)
+    }}))
+    let index=0
+    for await (const {value} of jsonArrayRecords(counted,caps,signal)) {
+      signal?.throwIfAborted()
+      if (++conversations>caps.conversations) throw new Error('Conversation count limit exceeded.')
+      await sink.record({value,file:entry.name,index:index++})
+      progress?.({bytes,total})
+    }
+    inventoryByName.get(entry.name)!.records=index
+    hashes.push(await blocks.finish())
+    progress?.({bytes,total})
   }
-  return {records,files:inventory,issues,digest:await digest(JSON.stringify(hashes))}
+  return {files:inventory,issues,digest:await digest(JSON.stringify(hashes))}
+}
+
+/** Collect every record. Use `streamExport` with a sink for large exports. */
+export async function readExport(files: readonly File[], caps:Limits = limits, progress?: (p:Progress)=>void, signal?:AbortSignal): Promise<Intake> {
+  const records:Row[]=[]
+  const result=await streamExport(files,{record:row=>{records.push(row)}},caps,progress,signal)
+  return {records,...result}
 }

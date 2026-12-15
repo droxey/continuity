@@ -66,3 +66,12 @@ test('classifies bounded chunks only from evidence in each chunk',async()=>{
     expect(text.slice(span.start,span.end)).toBe(entry.text)
   }
 })
+test('keeps every classified item past 40,000 and lists a bounded number of unclassified passages',async()=>{
+  const {extractCandidates}=await import('./extract')
+  const sources=Array.from({length:40005},(_,i)=>source(String(i),`Item ${i} is stored.`))
+  for(let i=0;i<5;i++) sources.push(source(`u${i}`,`Blue lantern ${i} at dusk.`))
+  const result=extractCandidates(sources,2)
+  expect(result.items).toHaveLength(40005)
+  expect(result.unclassified.map(u=>u.id)).toEqual(['U1','U2'])
+  expect(result.unclassifiedOmitted).toBe(3)
+})

@@ -42,7 +42,14 @@ function units(text:string): Slice[] {
   return bounded
 }
 
-export function extractCandidates(sources: readonly SourceText[]) {
+/**
+ * Unclassified passages kept for manual review. Beyond this, passages are only counted, because a large
+ * export yields millions of them and nobody reviews them one by one. Classified items are all kept;
+ * their text is bounded by the source text the import limits already allow.
+ */
+export const unclassifiedKept = 40000
+
+export function extractCandidates(sources: readonly SourceText[], keep = unclassifiedKept) {
   const acceptances=new Map<string,SourceText[]>(),nodeParts=new Map<string,number>()
   for(const s of sources) {
     const key=nodeKey(s,s.node)
@@ -55,14 +62,15 @@ export function extractCandidates(sources: readonly SourceText[]) {
     }
   }
   const items:ExtractedItem[]=[], unclassified:UnclassifiedUnit[]=[]
+  let unclassifiedOmitted=0
   const grouped=new Map<string,ExtractedItem>(), groupedRefs=new Map<string,Set<string>>()
   for(const s of sources) {
     const slices=units(s.text)
     for(const {text,start,end} of slices) {
-      if(items.length+unclassified.length>=40000) throw new Error('Too many candidate passages. Choose a smaller set of shards.')
       const span={sourceId:s.id,start,end}
       const category=rules.find(([,pattern])=>pattern.test(text))?.[0]
       if(!category) {
+        if(unclassified.length>=keep) {unclassifiedOmitted++;continue}
         unclassified.push({id:`U${unclassified.length+1}`,text,sourceIds:[s.id],spans:[span],role:s.role,branch:s.branch,included:false,approvedForReuse:false,reviewed:false})
         continue
       }
@@ -90,7 +98,7 @@ export function extractCandidates(sources: readonly SourceText[]) {
       groupedRefs.set(item.id,new Set([s.id]))
     }
   }
-  return {items,unclassified}
+  return {items,unclassified,unclassifiedOmitted}
 }
 
 export const extractItems = (sources:readonly SourceText[]) => extractCandidates(sources).items
