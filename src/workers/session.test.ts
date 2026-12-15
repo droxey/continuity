@@ -1,4 +1,10 @@
-import {test,expect} from 'vitest'
+import {test,expect,vi} from 'vitest'
+import * as exporter from '../export'
+const builds=vi.hoisted(()=>({count:0}))
+vi.mock('../export',async original=>{
+  const real=await original<typeof exporter>()
+  return {...real,buildContinuityPackage:(...args:Parameters<typeof real.buildContinuityPackage>)=>{builds.count++;return real.buildContinuityPackage(...args)}}
+})
 import {AnalysisSession,transferChunks,page} from './session'
 import {Review} from './review'
 import {record,jsonFile} from '../../tests/core/fixtures/records'
@@ -198,4 +204,62 @@ test('reviews a Grok export end to end and names the provider in the package',as
   const preview=await s.run('packagePreview',{format:'markdown'}) as {excerpt:string;manifest:{sourceProvider:string}}
   expect(preview.manifest.sourceProvider).toBe('grok')
   expect(preview.excerpt).toContain('Source export: Grok.')
+})
+async function downloaded(s:AnalysisSession,format:string) {
+  const parts:Uint8Array[]=[]
+  await s.run('download',{format},buffer=>parts.push(new Uint8Array(buffer)))
+  return new Uint8Array(await new Blob(parts as BlobPart[]).arrayBuffer())
+}
+test('reuses a built package for repeat previews and the next download',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('I prefer concise replies.\n\nWe decided to use Rust.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const reference=new AnalysisSession()
+  await reference.run('import',input('I prefer concise replies.\n\nWe decided to use Rust.'))
+  await reference.run('confirm',{policy:{},removal:true});await reference.run('extract')
+  const json=await reference.run('packagePreview',{format:'json'}),zip=await reference.run('packagePreview',{format:'zip'})
+  const jsonBytes=await downloaded(reference,'json'),zipBytes=await downloaded(reference,'zip')
+  const start=builds.count
+  expect(await s.run('packagePreview',{format:'json'})).toEqual(json)
+  expect(await s.run('packagePreview',{format:'json'})).toEqual(json)
+  expect(await downloaded(s,'json')).toEqual(jsonBytes)
+  expect(builds.count-start).toBe(1)
+  expect(await s.run('packagePreview',{format:'zip'})).toEqual(zip)
+  expect(await s.run('packagePreview',{format:'json'})).toEqual(json)
+  expect(await downloaded(s,'zip')).toEqual(zipBytes)
+  expect(builds.count-start).toBe(2)
+  // Only the newest format's file is kept, so an older format's download builds again.
+  expect(await downloaded(s,'json')).toEqual(jsonBytes)
+  expect(builds.count-start).toBe(3)
+  const md=await s.run('packagePreview',{format:'zip',member:'continuity.md'}) as {excerpt:string}
+  expect(md.excerpt).toMatch(/^# Continuity package/)
+})
+test('builds the package again after any review or privacy change',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('I prefer concise replies.\n\nThe lantern glows at dusk.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const excerpt=async()=>(await s.run('packagePreview',{format:'json'}) as {excerpt:string}).excerpt
+  expect(await excerpt()).toContain('I prefer concise replies.')
+  const itemId=(await s.run('items') as {rows:{id:string}[]}).rows[0].id
+  await s.run('edit',{itemId,patch:{text:'I prefer numbered replies.'}})
+  expect(await excerpt()).toContain('I prefer numbered replies.')
+  const unit=(await s.run('unclassified') as {rows:{id:string}[]}).rows[0]
+  await s.run('classifyUnit',{itemId:unit.id,category:'knowledge'})
+  expect((await s.run('packagePreview',{format:'json'}) as {manifest:{omissions:{unclassifiedPassages:number}}}).manifest.omissions.unclassifiedPassages).toBe(0)
+  await s.run('extract')
+  expect(await excerpt()).toContain('I prefer concise replies.')
+  await s.run('confirm',{policy:{},removal:false});await s.run('extract')
+  expect((await s.run('packagePreview',{format:'json'}) as {excerpt:string}).excerpt).toContain('"removal": false')
+  await s.run('invalidate')
+  await expect(s.run('packagePreview',{format:'json'})).rejects.toThrow()
+})
+test('does not keep a package that an edit made stale while it was building',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('I prefer concise replies.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const itemId=(await s.run('items') as {rows:{id:string}[]}).rows[0].id
+  const building=s.run('packagePreview',{format:'json'})
+  await s.run('edit',{itemId,patch:{text:'I prefer numbered replies.'}})
+  await building
+  expect((await s.run('packagePreview',{format:'json'}) as {excerpt:string}).excerpt).toContain('I prefer numbered replies.')
 })
