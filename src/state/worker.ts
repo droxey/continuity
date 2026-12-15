@@ -4,8 +4,11 @@ interface Pending {
   resolve: (result: unknown) => void;
   reject: (reason: Error) => void;
   chunks?: DownloadBuffer;
-  progress?: (percent: number) => void;
+  progress?: Progress;
 }
+
+/** Percent done, with bytes read and the total when the worker knows them. */
+export type Progress = (percent: number, size?: {read: number; total: number}) => void;
 
 export class AnalysisClient {
   private worker?: Worker;
@@ -16,11 +19,12 @@ export class AnalysisClient {
     if (this.worker) return this.worker;
     const worker = new Worker(new URL("../workers/analysis.worker.ts", import.meta.url), {type:"module"});
     worker.addEventListener("message", event => {
-      const {id, chunk, ok, error, data, progress} = event.data;
+      const {id, chunk, ok, error, data, progress, read, total} = event.data;
       const entry = this.pending.get(id);
       if (!entry) return;
       if (typeof progress === "number") {
-        entry.progress?.(Math.max(0, Math.min(100, progress)));
+        const size = Number.isSafeInteger(read) && Number.isSafeInteger(total) && total > 0 ? {read: Math.min(read, total), total} : undefined;
+        entry.progress?.(Math.max(0, Math.min(100, progress)), size);
         return;
       }
       if (chunk instanceof ArrayBuffer && entry.chunks) {
@@ -41,7 +45,7 @@ export class AnalysisClient {
     return worker;
   }
 
-  call<T>(op: string, fields: Record<string, unknown> = {}, progress?: (percent: number) => void): Promise<T> {
+  call<T>(op: string, fields: Record<string, unknown> = {}, progress?: Progress): Promise<T> {
     return new Promise((resolve, reject) => {
       const worker = this.start();
       const id = ++this.serial;
