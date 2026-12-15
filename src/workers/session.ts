@@ -153,6 +153,7 @@ export class AnalysisSession {
       const excerpt=op==='packagePreview'?{member,offset:integer(fields.offset),length:8000}:undefined
       const result=await buildContinuityPackage({format,excerpt,items:review.items,sources:bundle.sources,policy:confirmed.policy,removal:confirmed.removal,
         excludedCount:report.counts.opaque+report.files.filter(f=>!f.selected).length,
+        provider:bundle.report.provider,
         omissions:{excludedReviewItems:review.items.filter(item=>!item.included).length,unclassifiedPassages:review.unclassifiedTotal,
           opaqueContent:report.counts.opaque,unselectedFiles:report.files.filter(f=>!f.selected).length}})
       if(op==='packagePreview') {

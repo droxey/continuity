@@ -15,3 +15,7 @@ The `conversations-000.json` and `conversations-001.json` tests place the same r
 ## Generated adversarial fixtures
 
 `records.ts` creates fully synthetic records for limits, mixed layouts, duplicate names, and other adversarial import tests. These records are test construction, not sourced export examples.
+
+## Provider fixtures
+
+`providers.ts` builds synthetic Claude, Grok, Claude Code and Codex CLI records. Every identifier, time and message is invented. The field names follow the sources listed in [Provider exports](../../../docs/providers/README.md). None of these records was checked against a real private export, so the tests prove the adapters match those documented shapes, not that every real export imports.

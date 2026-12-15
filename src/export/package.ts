@@ -1,6 +1,7 @@
 import { Zip, ZipDeflate } from 'fflate';
 import { categories, type ExtractedItem, type SourceText } from '../domain/types';
 import { catalog, privacyFingerprint, projectPrivacy, scanPrivacy, type PrivacyPolicy } from '../privacy';
+import { providerNames, type ProviderId } from '../core/providers/types';
 
 export interface PackageOptions {
   /** Original sources. Item text and spans refer to their privacy projection, as the review builds them. */
@@ -15,6 +16,8 @@ export interface PackageOptions {
   chunkChars?: number;
   /** Return this character window of one member, so a preview never decodes the whole file. */
   excerpt?: {member:string;offset:number;length:number};
+  /** The export format the sources came from. */
+  provider?: ProviderId;
 }
 
 const defaultChunkChars = 4 * 1024 ** 2;
@@ -189,7 +192,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
   const residuals=scanPrivacy([...outputItems,...evidence],{terms:policy.terms});
   const localPatternCategories=catalog.filter(row=>row.support==='local patterns').length;
   const manifest={
-    schemaVersion:1, removal, policyFingerprint:await privacyFingerprint(policy,removal), scope,
+    schemaVersion:1, removal, sourceProvider:options.provider && Object.hasOwn(providerNames,options.provider) ? options.provider : null, policyFingerprint:await privacyFingerprint(policy,removal), scope,
     coverage:{catalogCategories:catalog.length,localPatternCategories,manualCategories:catalog.length-localPatternCategories},
     itemCount:outputItems.length, sourceCount:evidence.length,
     excludedCount:typeof inputCount==='number' && Number.isSafeInteger(inputCount) && inputCount>=0 ? inputCount : null,
@@ -222,6 +225,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
     let first=true;
     const line=(...lines:string[])=>{ for (const text of lines) { out.write(first?text:'\n'+text); first=false; } };
     line('# Continuity package','',scope,'',
+      'Source export: '+(manifest.sourceProvider ? providerNames[manifest.sourceProvider] : 'unreported')+'.','',
       'Personal-data removal is '+(removal?'on.':'off.'),'',
       'Policy fingerprint: `'+manifest.policyFingerprint+'`.','',
       'Catalog coverage: '+localPatternCategories+' local pattern categories and '+manifest.coverage.manualCategories+' manual categories.','',

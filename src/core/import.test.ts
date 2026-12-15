@@ -195,3 +195,11 @@ test('treats several ZIPs as one export and rejects ZIPs mixed with JSON', async
   await expect(readExport([first, second], { ...limits, entries: 1 })).rejects.toThrow(/limit/)
   await expect(readExport([first, jsonFile('conversations.json', [record()])])).rejects.toThrow(/not both/)
 })
+
+test('accepts shards across ZIPs but rejects multiple unsharded datasets', async () => {
+  const zip = (name:string, path:string, id:string) => new File([new Uint8Array(zipSync({[path]:strToU8(JSON.stringify([record('text',id)]))}))],name)
+  const first=zip('first.zip','export/conversations-0.json','a')
+  const second=zip('second.zip','export/conversations-1.json','b')
+  expect((await readExport([first,second])).records).toHaveLength(2)
+  await expect(readExport([zip('a.zip','conversations.json','a'),zip('b.zip','conversations.json','b')])).rejects.toThrow(/one dataset/i)
+})

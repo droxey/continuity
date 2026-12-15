@@ -1,3 +1,4 @@
+import type { ProviderId } from '../core/providers/types'
 export const categories = ['instructions','preferences','project context','decisions','tasks','workflows','knowledge'] as const
 export type Category = typeof categories[number]
 // Import streams ZIP entries and JSON records, so byte limits bound work, not memory.
@@ -25,8 +26,8 @@ export interface SourceText {
 export interface Issue { level: 'error'|'warning'; code: string; detail: string; sourceId?: string }
 export interface FileEntry { name: string; selected: boolean; bytes: number; records?: number }
 export interface Counts { files: number; conversations: number; nodes: number; sources: number; opaque: number; duplicates: number; alternatives: number }
-export interface ValidationReport { issues: Issue[]; counts: Counts; files: FileEntry[]; blocked: boolean; issueCount: number }
-export interface SourceRef { file: string; recordIndex: number; conversationId: string; nodeId: string; messageId: string | null; part: number }
+export interface ValidationReport { issues: Issue[]; counts: Counts; files: FileEntry[]; blocked: boolean; issueCount: number; provider?: ProviderId }
+export interface SourceRef { file: string; recordIndex: number; conversationId: string; nodeId: string; messageId: string | null; part: number; provider?: ProviderId }
 export interface ImportBundle {
   sources: SourceText[]
   report: ValidationReport

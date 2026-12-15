@@ -111,3 +111,12 @@ it('resolves two different excerpts from the same message to separate package ci
   expect(data.sources.map((row:{text:string})=>row.text)).toEqual([first,second]);
   expect(data.items.map((row:{sourceIds:string[]})=>row.sourceIds)).toEqual(data.sources.map((row:{id:string})=>[row.id]));
 });
+it('records the source export provider and ignores unknown values',async()=>{
+  const pkg=await buildContinuityPackage({...options,provider:'grok',format:'markdown',removal:true});
+  expect(pkg.manifest.sourceProvider).toBe('grok');
+  expect(strFromU8(await bytesOf(pkg))).toContain('Source export: Grok.');
+  const unknown=await buildContinuityPackage({...options,provider:'toString' as never,format:'json',removal:true});
+  expect(JSON.parse(strFromU8(await bytesOf(unknown))).manifest.sourceProvider).toBeNull();
+  const none=await buildContinuityPackage({...options,format:'markdown',removal:true});
+  expect(strFromU8(await bytesOf(none))).toContain('Source export: unreported.');
+});
