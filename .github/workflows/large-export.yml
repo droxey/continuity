@@ -1,0 +1,65 @@
+name: Large export
+
+# Imports a 1.2 GB synthetic ChatGPT export and builds the ZIP package end to end.
+# It runs only when import, review or package code changes, on main, weekly and on demand,
+# because it takes a few minutes and the regular CI job stays fast.
+on:
+  pull_request:
+    paths:
+      - 'src/core/**'
+      - 'src/domain/**'
+      - 'src/export/**'
+      - 'src/privacy/**'
+      - 'src/workers/**'
+      - 'tests/large/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/large-export.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/core/**'
+      - 'src/domain/**'
+      - 'src/export/**'
+      - 'src/privacy/**'
+      - 'src/workers/**'
+      - 'tests/large/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/large-export.yml'
+  schedule:
+    - cron: '17 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      bytes:
+        description: Synthetic export size in bytes
+        default: '1200000000'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  large-export:
+    name: Import and package a 1.2 GB export
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # 1.2 GB makes continuity.json bigger than V8's longest string, so a non-streaming package build fails.
+      LARGE_EXPORT_BYTES: ${{ inputs.bytes || '1200000000' }}
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:large
