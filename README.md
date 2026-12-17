@@ -118,3 +118,5 @@ npm run test:e2e
 ```
 
 See the [design and acceptance criteria](docs/superpowers/specs/2026-12-11-chatgpt-continuity-design.md) for scope and release requirements.
+
+Trusted same-repo pull requests, ready or draft, squash-merge automatically once CI is green. Red or missing checks hold the merge.
