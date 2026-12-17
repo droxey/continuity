@@ -8,7 +8,7 @@ REPO = "droxey/continuity"
 
 def pr(**over):
     base = {
-        "number": 12, "state": "open", "draft": False,
+        "number": 12, "state": "open", "draft": False, "node_id": "PR_12",
         "user": {"login": "droxey"},
         "head": {"ref": "feat/x", "sha": "abc", "repo": {"full_name": REPO}},
         "base": {"ref": "main", "repo": {"full_name": REPO}},
@@ -26,10 +26,23 @@ class Evaluate(unittest.TestCase):
     def test_green_ready_pr_is_eligible(self):
         self.assertEqual(gate.evaluate(pr(), GREEN, [], REPO), (True, "every gate passed"))
 
-    def test_draft_waits(self):
-        ok, reason = gate.evaluate(pr(draft=True), GREEN, [], REPO)
-        self.assertFalse(ok)
-        self.assertIn("draft", reason)
+    def test_green_draft_is_eligible(self):
+        self.assertEqual(gate.evaluate(pr(draft=True), GREEN, [], REPO),
+                         (True, "every gate passed"))
+
+    def test_green_draft_reporting_draft_state_is_eligible(self):
+        self.assertTrue(gate.evaluate(pr(draft=True, mergeable_state="draft"), GREEN, [], REPO)[0])
+        self.assertFalse(gate.evaluate(pr(mergeable_state="draft"), GREEN, [], REPO)[0])
+
+    def test_red_draft_held(self):
+        checks = [{"name": "CI", "status": "completed", "conclusion": "failure"}]
+        self.assertFalse(gate.evaluate(pr(draft=True), checks, [], REPO)[0])
+
+    def test_draft_fork_wrong_author_and_garden_held(self):
+        head = {"ref": "x", "sha": "abc", "repo": {"full_name": "evil/continuity"}}
+        self.assertFalse(gate.evaluate(pr(draft=True, head=head), GREEN, [], REPO)[0])
+        self.assertFalse(gate.evaluate(pr(draft=True, user={"login": "someone"}), GREEN, [], REPO)[0])
+        self.assertFalse(gate.evaluate(pr(draft=True, title="chore: gardening"), GREEN, [], REPO)[0])
 
     def test_other_author_held(self):
         self.assertFalse(gate.evaluate(pr(user={"login": "someone"}), GREEN, [], REPO)[0])
@@ -104,6 +117,11 @@ class MergeOne(unittest.TestCase):
                 return 200, {"check_runs": checks or GREEN}
             if path.endswith("/status?per_page=100"):
                 return 200, {"statuses": []}
+            if path == "/graphql":
+                pr_state["draft"] = False
+                pr_state["mergeable_state"] = "clean"
+                return 200, {"data": {"markPullRequestReadyForReview":
+                                       {"pullRequest": {"number": 12, "isDraft": False}}}}
             if path.endswith("/merge"):
                 return merge_reply
             if path.endswith("/dispatches"):
@@ -136,9 +154,27 @@ class MergeOne(unittest.TestCase):
         ])
 
     def test_held_pr_writes_nothing(self):
-        ok, writes = self.run_with(pr(draft=True))
+        red = [{"name": "CI", "status": "completed", "conclusion": "failure"}]
+        ok, writes = self.run_with(pr(draft=True), checks=red)
         self.assertTrue(ok)
         self.assertEqual(writes, [])
+
+    def test_green_draft_marked_ready_then_merged(self):
+        ok, writes = self.run_with(pr(draft=True, mergeable_state="draft"))
+        self.assertTrue(ok)
+        self.assertEqual([(m, p) for m, p, _ in writes], [
+            ("POST", "/graphql"),
+            ("PUT", f"/repos/{REPO}/pulls/12/merge"),
+            ("POST", f"/repos/{REPO}/actions/workflows/ci.yml/dispatches"),
+        ])
+        self.assertEqual(writes[0][2]["variables"], {"id": "PR_12"})
+        self.assertIn("markPullRequestReadyForReview", writes[0][2]["query"])
+        self.assertEqual(writes[1][2], {"merge_method": "squash", "sha": "abc"})
+
+    def test_undrafted_merge_failure_fails_without_dispatch(self):
+        ok, writes = self.run_with(pr(draft=True), merge_reply=(405, {"message": "no"}))
+        self.assertFalse(ok)
+        self.assertEqual([w[0] for w in writes], ["POST", "PUT"])
 
     def test_failed_merge_does_not_dispatch(self):
         ok, writes = self.run_with(pr(), merge_reply=(405, {"message": "no"}))
