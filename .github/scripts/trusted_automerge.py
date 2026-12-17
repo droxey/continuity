@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Squash-merge a trusted ready PR once its CI is green.
+"""Squash-merge a trusted PR, ready or draft, once its CI is green.
 
 Targets only the PR(s) whose CI run triggered this workflow, or the one PR
 number given to a manual run. Gates (all required): author exactly droxey,
-head repo exactly the base repo, open and not a draft, not gardening/weed/
+head repo exactly the base repo, open, not gardening/weed/
 Garden work, at least one check run other than this workflow's own job,
 every other check run completed/success, every commit status present
-success, and mergeable_state exactly clean. Everything is re-read right
+success, and mergeable_state clean (a draft may also report draft, but
+must read clean once marked ready). Everything is re-read right
 before the merge, and the merge is pinned to the head sha that passed.
-After a merge it dispatches CI (and Large export, if it ran on the PR) on
-the base branch, since a GITHUB_TOKEN merge starts no push run.
-Open a PR as a draft to keep it out of this. This script never checks out
-or executes PR code and never approves a PR.
+A passing draft is marked ready, then re-read and gated again before the
+merge. After a merge it dispatches CI (and Large export, if it ran on the
+PR) on the base branch, since a GITHUB_TOKEN merge starts no push run.
+Drafts merge too; red or missing checks hold them. This script never
+checks out or executes PR code and never approves a PR.
 """
 import json
 import os
@@ -40,8 +42,8 @@ def evaluate(pr, check_runs, statuses, repo):  # pylint: disable=too-many-return
         return False, "base repo mismatch"
     if pr.get("state") != "open":
         return False, "not open"
-    if pr.get("draft") is not False:
-        return False, "draft PRs wait for a person"
+    if pr.get("draft") not in (True, False):
+        return False, "draft state unreadable"
     text = " ".join([
         pr.get("title") or "", pr.get("body") or "", head.get("ref") or "",
         " ".join(x.get("name", "") for x in pr.get("labels") or []),
@@ -57,8 +59,11 @@ def evaluate(pr, check_runs, statuses, repo):  # pylint: disable=too-many-return
     for s in statuses:
         if s.get("state") != "success":
             return False, f"status {s.get('context')!r} is {s.get('state')}"
-    if pr.get("mergeable_state") != "clean":
-        return False, f"mergeable_state is {pr.get('mergeable_state')}"
+    state = pr.get("mergeable_state")
+    # GitHub can report "draft" instead of "clean" while a PR is a draft.
+    # The post-undraft re-read is not a draft, so it must read clean.
+    if state != "clean" and not (pr.get("draft") is True and state == "draft"):
+        return False, f"mergeable_state is {state}"
     return True, "every gate passed"
 
 
@@ -115,6 +120,25 @@ def read_candidate(repo, number, token):
     return pr, checks.get("check_runs", []), status.get("statuses", []), None
 
 
+def mark_ready(number, node_id, token):
+    """Mark a draft ready for review via GraphQL. Return True on success."""
+    if not node_id:
+        print(f"UNDRAFT FAILED for #{number}: no node_id")
+        return False
+    code, out = call("POST", "/graphql", token, {
+        "query": "mutation($id: ID!) { markPullRequestReadyForReview("
+                 "input: {pullRequestId: $id}) { pullRequest { number isDraft } } }",
+        "variables": {"id": node_id},
+    })
+    result = (((out.get("data") or {}).get("markPullRequestReadyForReview") or {})
+              .get("pullRequest") or {})
+    if code != 200 or out.get("errors") or result.get("isDraft") is not False:
+        print(f"UNDRAFT FAILED for #{number}: {code} {out}")
+        return False
+    print(f"#{number} marked ready for review")
+    return True
+
+
 def merge_one(repo, number, token):
     """Gate, re-read, then squash-merge one PR. Return True unless a merge failed."""
     pr, checks, statuses, err = read_candidate(repo, number, token)
@@ -132,6 +156,19 @@ def merge_one(repo, number, token):
     if not ok or pr["head"]["sha"] != sha:
         print(f"#{number} held on re-read: {reason}, sha unchanged={pr['head']['sha'] == sha}")
         return True
+    if pr.get("draft") is True:
+        if not mark_ready(number, pr.get("node_id"), token):
+            return False
+        # Undrafted: gate again from a fresh read, no blind retry on failure.
+        pr, checks, statuses, err = read_candidate(repo, number, token)
+        if err:
+            print(f"UNDRAFTED BUT HELD for #{number}: {err}")
+            return False
+        ok, reason = evaluate(pr, checks, statuses, repo)
+        if pr.get("draft") is not False or not ok or pr["head"]["sha"] != sha:
+            print(f"UNDRAFTED BUT HELD for #{number}: {reason}, "
+                  f"draft={pr.get('draft')}, sha unchanged={pr['head']['sha'] == sha}")
+            return False
     code, out = call("PUT", f"/repos/{repo}/pulls/{number}/merge", token,
                      {"merge_method": "squash", "sha": sha})
     if code != 200 or not out.get("merged"):
