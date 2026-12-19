@@ -1,6 +1,8 @@
 // Match all reviewed values in one traversal, including nested and overlapping values.
 // Folding each code point separately keeps offsets anchored to the original UTF-16 text.
-export const fold = (text: string) => text.normalize('NFKD').toLowerCase();
+// Final sigma folds to sigma, so a value folded as a whole string (which yields ς)
+// still matches text folded code point by code point (which yields σ).
+export const fold = (text: string) => text.normalize('NFKD').toLowerCase().replaceAll('ς', 'σ');
 // ASCII is unchanged by NFKD and lowercases to itself or a-z, so skip the slow path for it.
 const ascii = Array.from({ length: 128 }, (_, code) => String.fromCharCode(code).toLowerCase());
 interface Node {
@@ -15,12 +17,17 @@ export class LiteralIndex {
   private entries: Node[] = [node()];
   private lengths = new Map<string, number>();
   private maxLength = 1;
+  // Very long values would explode the trie (thousands of near-identical
+  // accent-heavy spans share no prefixes), so they match by a native scan
+  // of the folded text instead. Their symbol counts are kept here.
+  private longKeys = new Map<string, number>();
   /** Length in characters of the longest key, at least 1. */
   get longest() { return this.maxLength; }
 
   constructor(keys: Iterable<string>) {
     for (const key of keys) {
       if (!key) continue;
+      if ([...key].length > 128) { this.longKeys.set(key, [...key].length); this.maxLength = Math.max(this.maxLength, [...key].length); continue; }
       let state = 0, length = 0;
       for (const symbol of key) {
         let next = this.entries[state].next.get(symbol);
@@ -52,38 +59,80 @@ export class LiteralIndex {
   }
 
   *matches(text: string) {
-    if (!this.lengths.size) return;
-    const entries = this.entries, max = this.maxLength;
-    const starts: number[] = [];
-    let state = 0, cursor = 0;
-    // Walk code points by index; a lone surrogate counts as one character, as in for...of.
+    if (!this.lengths.size && !this.longKeys.size) return;
+    const entries = this.entries;
+    // Build the folded symbol stream first. A starter plus its combining marks folds
+    // as one group, so marks in a different source order still match the canonically
+    // ordered key. Each symbol keeps the UTF-16 start and end of its source character.
+    const symbols: string[] = [], starts: number[] = [], ends: number[] = [];
+    const isMark = (char: string) => /^\p{M}$/u.test(char);
     for (let offset = 0; offset < text.length;) {
-      const code = text.charCodeAt(offset);
-      const width = code >= 0xd800 && code <= 0xdbff && (text.codePointAt(offset) ?? 0) > 0xffff ? 2 : 1;
-      const folded = code < 128 ? ascii[code] : fold(text.slice(offset, offset + width));
-      for (let k = 0; k < folded.length;) {
-        const step = (folded.codePointAt(k) ?? 0) > 0xffff ? 2 : 1;
-        const symbol = folded.length === step ? folded : folded.slice(k, k + step);
+      const first = text.codePointAt(offset)!;
+      const firstWidth = first > 0xffff ? 2 : 1;
+      let groupEnd = offset + firstWidth;
+      const groupOffsets: number[] = [offset];
+      if (first < 128 && !isMark(String.fromCodePoint(first))) {
+        symbols.push(ascii[first]); starts.push(offset); ends.push(groupEnd);
+        offset = groupEnd;
+        continue;
+      }
+      while (groupEnd < text.length) {
+        const code = text.codePointAt(groupEnd)!;
+        const char = String.fromCodePoint(code);
+        if (!isMark(char)) break;
+        groupOffsets.push(groupEnd);
+        groupEnd += code > 0xffff ? 2 : 1;
+      }
+      const folded = fold(text.slice(offset, groupEnd));
+      let k = 0, symbolIndex = 0;
+      for (; k < folded.length; symbolIndex++) {
+        const code = folded.codePointAt(k)!;
+        const step = code > 0xffff ? 2 : 1;
+        symbols.push(folded.slice(k, k + step));
+        const sourceOffset = groupOffsets[Math.min(symbolIndex, groupOffsets.length - 1)];
+        starts.push(sourceOffset);
+        const sourceChar = text.codePointAt(sourceOffset)!;
+        ends.push(sourceOffset + (sourceChar > 0xffff ? 2 : 1));
         k += step;
-        starts[cursor % max] = offset;
-        cursor++;
-        let next = entries[state].next.get(symbol);
-        while (next === undefined && state) {
-          state = entries[state].fallback;
-          next = entries[state].next.get(symbol);
-        }
-        state = next ?? 0;
-        let match = state;
-        while (match) {
-          const key = entries[match].terminal;
-          if (key) {
-            const length = this.lengths.get(key)!;
-            yield { key, start: starts[(cursor-length) % max], end: offset+width };
-          }
-          match = entries[match].suffix;
+      }
+      offset = groupEnd;
+    }
+    if (this.longKeys.size) {
+      const foldedText = symbols.join('');
+      const unitStarts: number[] = [];
+      let unit = 0;
+      for (const symbol of symbols) { unitStarts.push(unit); unit += symbol.length; }
+      const symbolAt = (unitOffset: number) => {
+        let lo = 0, hi = unitStarts.length - 1;
+        while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (unitStarts[mid] <= unitOffset) lo = mid; else hi = mid - 1; }
+        return lo;
+      };
+      for (const [key, count] of this.longKeys) {
+        for (let pos = foldedText.indexOf(key); pos >= 0; pos = foldedText.indexOf(key, pos + 1)) {
+          const first = symbolAt(pos);
+          yield { key, start: starts[first], end: ends[first + count - 1] };
         }
       }
-      offset += width;
+    }
+    let state = 0;
+    for (let cursor = 0; cursor < symbols.length; cursor++) {
+      const symbol = symbols[cursor];
+      let next = entries[state].next.get(symbol);
+      while (next === undefined && state) {
+        state = entries[state].fallback;
+        next = entries[state].next.get(symbol);
+      }
+      state = next ?? 0;
+      let match = state;
+      while (match) {
+        const key = entries[match].terminal;
+        if (key) {
+          const length = this.lengths.get(key)!;
+          if (cursor - length + 1 >= 0)
+            yield { key, start: starts[cursor - length + 1], end: ends[cursor] };
+        }
+        match = entries[match].suffix;
+      }
     }
   }
 }
