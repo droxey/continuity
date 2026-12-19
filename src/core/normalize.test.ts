@@ -36,3 +36,20 @@ test('enforces normalized graph and content limits',async()=>{
   const intake=await input([record()])
   for (const opts of [{nodes:1},{edges:1},{textUnits:1},{parts:0}]) await expect(normalize(intake,{...limits,...opts})).rejects.toThrow(/limit/i)
 })
+test('derives children from parent links when the mapping omits them', async () => {
+  const x = record()
+  const strip = (n: Record<string, unknown>) => { const {children, ...rest} = n; return rest }
+  const row = {...x, mapping: {root: strip(x.mapping.root), leaf: strip(x.mapping.leaf)}}
+  const b = await normalize(await input([row]))
+  expect(b.report.blocked).toBe(false)
+  expect(b.sources.map(s => s.text)).toEqual(['I prefer short reports.'])
+  expect(b.sources[0].branch).toBe('active')
+})
+test('still blocks a parent-only mapping whose parent links are inconsistent', async () => {
+  const x = record()
+  const strip = (n: Record<string, unknown>) => { const {children, ...rest} = n; return rest }
+  const orphan = {...x, mapping: {root: strip(x.mapping.root), leaf: {...strip(x.mapping.leaf), parent: 'missing'}}}
+  expect((await normalize(await input([orphan]))).report.blocked).toBe(true)
+  const twoRoots = {...x, mapping: {root: strip(x.mapping.root), leaf: {...strip(x.mapping.leaf), parent: null}}}
+  expect((await normalize(await input([twoRoots]))).report.blocked).toBe(true)
+})
