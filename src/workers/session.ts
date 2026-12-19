@@ -5,7 +5,7 @@ import {type ImportBundle,type SourceText} from '../domain/types'
 import {buildContinuityPackage} from '../export'
 import {decisionFor,privacyFingerprint,projectPrivacy,scanPrivacy,type PrivacyPolicy} from '../privacy'
 import {Review} from './review'
-import {packet,validateReceipt} from './jev'
+import {packet,validateReceipt,validConsent,type JevConsent} from './jev'
 import {integer,page,textSlice} from './transfer'
 export {page} from './transfer'
 
@@ -39,6 +39,7 @@ export class AnalysisSession {
   private drafts?:{key:string;projection:Projection}
   private receipts=new Map<string,ReturnType<typeof validateReceipt>>()
   private prepared=new Map<string,string>()
+  private preparedConsent=new Map<string,JevConsent>()
   /** Preview replies per format, page and offset, and the newest built file. Any review change drops them. */
   private previews=new Map<string,unknown>()
   private built?:{format:string;result:Built}
@@ -46,7 +47,7 @@ export class AnalysisSession {
   private dropPackages() {this.previews.clear();this.built=undefined;this.revision++}
   private invalidate() {
     this.review=undefined;this.confirmed=undefined;this.drafts=undefined
-    this.receipts.clear();this.prepared.clear();this.dropPackages()
+    this.receipts.clear();this.prepared.clear();this.preparedConsent.clear();this.dropPackages()
   }
   private getBundle() {
     if(!this.bundle) throw new Error('Choose an export before continuing.')
@@ -118,7 +119,7 @@ export class AnalysisSession {
     }
     const confirmed=this.getConfirmed()
     if(op==='extract') {
-      this.receipts.clear();this.prepared.clear();this.dropPackages();this.review=new Review(confirmed.projection)
+      this.receipts.clear();this.prepared.clear();this.preparedConsent.clear();this.dropPackages();this.review=new Review(confirmed.projection)
       return {total:this.review.items.length,unclassified:this.review.unclassifiedTotal}
     }
     const review=this.getReview()
@@ -130,23 +131,25 @@ export class AnalysisSession {
     }
     if(op==='edit'||op==='merge'||op==='classifyUnit') {
       const result=op==='merge'?review.merge(fields.itemIds):op==='edit'?review.edit(fields.itemId,fields.patch):review.classify(fields.itemId,fields.category)
-      this.prepared.clear();this.receipts.clear();this.dropPackages()
+      this.prepared.clear();this.preparedConsent.clear();this.receipts.clear();this.dropPackages()
       return result
     }
     if(op==='packet') {
       if(!this.synthetic && (!confirmed.removal || fields.permittedDeidentified!==true)) {
         throw new Error('Enable personal-data removal and confirm permission to send this de-identified passage to Jev.')
       }
-      const preview=await packet(review,fields.itemId,confirmed.fingerprint,confirmed.policy)
+      const consent=fields.consent===undefined?undefined:(validConsent(fields.consent)?fields.consent:(()=>{throw new Error('The Jev approval is stale. Review the current cap and price before retrying.')})())
+      const preview=await packet(review,fields.itemId,confirmed.fingerprint,confirmed.policy,consent)
       this.prepared.set(String(fields.itemId),preview.fingerprint)
+      if(consent) this.preparedConsent.set(String(fields.itemId),consent); else this.preparedConsent.delete(String(fields.itemId))
       return preview
     }
     if(op==='applyJev') {
       const item=review.get(fields.itemId)
-      const expected=await packet(review,item.id,confirmed.fingerprint,confirmed.policy)
+      const expected=await packet(review,item.id,confirmed.fingerprint,confirmed.policy,this.preparedConsent.get(item.id))
       if(this.prepared.get(item.id)!==expected.fingerprint || fields.fingerprint!==expected.fingerprint) throw new Error('The packet has changed. Preview it again.')
       const receipt=validateReceipt(fields.answer,expected.fingerprint)
-      this.prepared.delete(item.id)
+      this.prepared.delete(item.id);this.preparedConsent.delete(item.id)
       this.receipts.set(item.id,receipt)
       return {receipt,requiresHumanReview:true}
     }

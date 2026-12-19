@@ -3,7 +3,9 @@ import type {AnalysisClient} from "../../state/worker";
 import type {JevReceipt} from "./Method";
 import {Dialog} from "../common";
 
-interface Gateway {available:boolean, model:string,requiresToken:boolean,reason?:string}
+interface Gateway {available:boolean, model:string,requiresToken:boolean,reason?:string,inputTokenBound?:number,priceUsdPerMillion?:string,priceVersion?:string,requestInputCostCapUsd?:string}
+const consentFor=(gateway:Gateway)=>typeof gateway.inputTokenBound==="number"&&gateway.priceUsdPerMillion&&gateway.priceVersion
+  ? {inputTokenBound:gateway.inputTokenBound,priceUsdPerMillion:gateway.priceUsdPerMillion,priceVersion:gateway.priceVersion,model:gateway.model} : undefined
 export function useGateway(online:boolean) {
   const [status,setStatus]=useState<Gateway>({available:false,model:"jev-1.14.0",requiresToken:false,reason:"Checking gateway availability…"});
   useEffect(()=>{
@@ -32,17 +34,17 @@ export function JevDialog({client,itemId,gateway,onReceipt,onClose}:{client:Anal
   useEffect(()=>{
     live.current=true;
     if(!permitted){setPacket(undefined);return ()=>{live.current=false;active.current?.abort();};}
-    client.call<{body:string,fingerprint:string}>("packet",{itemId,permittedDeidentified:true}).then(p=>{if(live.current)setPacket(p);})
+    client.call<{body:string,fingerprint:string}>("packet",{itemId,permittedDeidentified:true,consent:consentFor(gateway)}).then(p=>{if(live.current)setPacket(p);})
       .catch(e=>{if(live.current)setError(e.message);});
     return ()=>{live.current=false;active.current?.abort();};
-  },[client,itemId,permitted]);
+  },[client,itemId,permitted,gateway]);
 
   async function classify() {
     if(!permitted||!agreed||!packet||sending||!gateway.available) return;
     setSending(true);setError("");setAgreed(false);
     const abort=new AbortController();active.current=abort;
     try {
-      const current=await client.call<typeof packet>("packet",{itemId,permittedDeidentified:true});
+      const current=await client.call<typeof packet>("packet",{itemId,permittedDeidentified:true,consent:consentFor(gateway)});
       if(current.body!==packet.body||current.fingerprint!==packet.fingerprint) throw Error("This packet changed. Reopen the preview to authorize it.");
       if(abort.signal.aborted)return;
       const res=await fetch("/api/jev/classify",{method:"POST",body:current.body,signal:abort.signal,cache:"no-store",credentials:"same-origin",redirect:"error",
@@ -57,6 +59,7 @@ export function JevDialog({client,itemId,gateway,onReceipt,onClose}:{client:Anal
   }
   return <Dialog title="Authorize a Jev request" onClose={onClose}><p>This exact packet goes to the configured TypeSafe gateway for one classification. Your provider may charge for this request.</p>
     <p>Model <code>{gateway.model}</code></p>
+    {gateway.inputTokenBound&&gateway.requestInputCostCapUsd&&<p>Per-request cap <code>{gateway.inputTokenBound}</code> input tokens, at most <code>${gateway.requestInputCostCapUsd}</code> at <code>${gateway.priceUsdPerMillion}</code> per million input tokens.</p>}
     <label className="check"><input type="checkbox" checked={permitted} disabled={sending} onChange={e=>{setPermitted(e.target.checked);setAgreed(false);setPacket(undefined);setError("");}}/>I have permission to share this de-identified passage with Jev.</label>
     {packet&&<><pre className="preview">{packet.body}</pre><p className="fingerprint">Packet fingerprint <code>{packet.fingerprint}</code></p></>}
     {gateway.requiresToken&&<label className="field">Gateway access token<input type="password" autoComplete="off" value={token} onChange={e=>{setToken(e.target.value);setAgreed(false);}}/></label>}

@@ -2,7 +2,7 @@ import {expect,it} from 'vitest';
 import {digest,evaluation,evaluationReceipt,model,receipt,proposedRubricFingerprint} from '../../server/contract.mjs';
 
 const fingerprint='a'.repeat(64);
-const packet=()=>({purpose:'evaluate',model,policyFingerprint:fingerprint,rubricFingerprint:proposedRubricFingerprint,artifactFingerprint:fingerprint,datasetFingerprint:fingerprint,requirements:[{reference:'spec.md',content:'The importer validates the selected export.'}],evidence:[{reference:'test-results.json',content:'Synthetic test output: 10 passed.'}]});
+const packet=()=>({purpose:'evaluate',model,consent:{inputTokenBound:65536,priceUsdPerMillion:'0.042',priceVersion:'typesafe-input-v1',model},policyFingerprint:fingerprint,rubricFingerprint:proposedRubricFingerprint,artifactFingerprint:fingerprint,datasetFingerprint:fingerprint,requirements:[{reference:'spec.md',content:'The importer validates the selected export.'}],evidence:[{reference:'test-results.json',content:'Synthetic test output: 10 passed.'}]});
 
 it('constructs fixed proposed evaluation questions over bounded evidence with provenance',()=>{
   const result=evaluation(packet());
@@ -41,7 +41,7 @@ it('binds a typed evaluation receipt to the exact reviewed bytes and scores each
   const result=evaluationReceipt(data,body,'synthetic-id');
   expect(result).toMatchObject({
     model,purpose:'evaluate',requestId:'synthetic-id',usage:data.usage,
-    packetFingerprint:digest(body),providerFingerprint:digest(JSON.stringify(request)),
+    packetFingerprint:digest(body),providerFingerprint:digest(JSON.stringify({model:request.model,state:request.state,questions:request.questions})),
     artifactFingerprint:input.artifactFingerprint,datasetFingerprint:input.datasetFingerprint,
     policyFingerprint:input.policyFingerprint,rubricFingerprint:input.rubricFingerprint,
     answers,proposedAssessment:{evidenceSufficiency:.41,dimensions:{

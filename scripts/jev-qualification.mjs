@@ -49,7 +49,7 @@ export function validateDataset(data, split) {
 
 const loopback = new Set(['127.0.0.1', '[::1]', 'localhost']);
 export async function runCases({cases, url, token, policyFingerprint, pass, done, append, limit = Infinity, intervalMs = 6500,
-  fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms))}) {
+  fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), consent}) {
   const base = new URL(url);
   if (base.protocol !== 'https:' && !(base.protocol === 'http:' && loopback.has(base.hostname)))
     throw new Error('The gateway URL must be https or a loopback http address.');
@@ -65,7 +65,7 @@ export async function runCases({cases, url, token, policyFingerprint, pass, done
     sent++;
     const response = await fetchImpl(endpoint, {method: 'POST', redirect: 'error',
       headers: {Authorization: `Bearer ${token}`, Origin: base.origin, 'Content-Type': 'application/json'},
-      body: JSON.stringify({purpose: 'classify', model, policyFingerprint, candidate: {id: c.id, role: c.role, text: c.text}})});
+      body: JSON.stringify({purpose: 'classify', model, policyFingerprint, ...(consent ? {consent} : {}), candidate: {id: c.id, role: c.role, text: c.text}})});
     const body = await response.json().catch(() => ({}));
     if (response.status !== 200) throw new Error(`Stopped at ${c.id}: HTTP ${response.status} ${typeof body.error === 'string' ? body.error : ''}`.trim());
     append({caseId: c.id, pass, at: new Date().toISOString(), model: body.model, requestId: body.requestId ?? null,
@@ -171,7 +171,13 @@ async function main([mode, ...rest]) {
     const split = a.split ?? 'heldout';
     const {data, cases, digest} = load(a.dataset, split);
     const done = new Set(readRuns(a.out).map(r => `${r.caseId}#${r.pass}`));
-    const {sent} = await runCases({cases, url: a.url, token: process.env.APP_ACCESS_TOKEN, policyFingerprint: a['policy-fingerprint'] ?? digest,
+    // The gateway requires the reviewed cap and price in every packet. Read them
+    // from its status endpoint, which is the same source the review UI uses.
+    const statusResponse = await fetch(new URL('/api/jev/status', a.url).href, {headers: {Authorization: `Bearer ${process.env.APP_ACCESS_TOKEN}`}});
+    const status = await statusResponse.json().catch(() => ({}));
+    if (!statusResponse.ok || !status.available) throw new Error('The Jev gateway is not available for a qualification run.');
+    const consent = {inputTokenBound: status.inputTokenBound, priceUsdPerMillion: status.priceUsdPerMillion, priceVersion: status.priceVersion, model: status.model};
+    const {sent} = await runCases({cases, url: a.url, token: process.env.APP_ACCESS_TOKEN, policyFingerprint: a['policy-fingerprint'] ?? digest, consent,
       pass: Number(a.pass ?? 1), done, limit: a.limit ? Number(a.limit) : Infinity, intervalMs: a['interval-ms'] ? Number(a['interval-ms']) : 6500,
       append: record => appendFileSync(a.out, JSON.stringify({...record, datasetId: data.datasetId, datasetDigest: digest}) + '\n', {mode: 0o600})});
     console.log(JSON.stringify({sent, out: a.out}));
