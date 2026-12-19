@@ -1,0 +1,3266 @@
+{
+ "version": "1",
+ "datasetId": "continuity-heldout-privacy-2026-12-19",
+ "cases": [
+  {
+   "id": "H0001",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Send the summary to tova.lindqvist@example.invalid when it is ready.",
+   "spans": [
+    [
+     20,
+     50
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0002",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "You can reach the archivist at marcel_okafor@post.example.test for the original scans.",
+   "spans": [
+    [
+     31,
+     62
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0003",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "\"Forward the agenda to priyanair@mail.example.invalid,\" she wrote in the margin.",
+   "spans": [
+    [
+     23,
+     53
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0004",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "From: j.weber@example.test\nSubject: Demo ferry timetable\n\nThe draft is attached for review.",
+   "spans": [
+    [
+     6,
+     26
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0005",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Questions about the demo dataset go to aiko.tanaka+notes@inbox.example.invalid, not to the front desk.",
+   "spans": [
+    [
+     39,
+     78
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0006",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "The confirmation lands in the inbox at mateo-ruiz@example.invalid within a day.",
+   "spans": [
+    [
+     39,
+     65
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0007",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Write to ingrid.halvorsen@post.example.test if the printed form bounces back.",
+   "spans": [
+    [
+     9,
+     43
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0008",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Her work mailbox, felix_wagner@mail.example.invalid, accepts demo mail only.",
+   "spans": [
+    [
+     18,
+     51
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0009",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Cc nadiahaddad@example.test on the next revision so nothing gets lost.",
+   "spans": [
+    [
+     3,
+     27
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0010",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "The sign-up sheet lists o.lindberg@inbox.example.invalid as the contact for the workshop.",
+   "spans": [
+    [
+     24,
+     56
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0011",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Send the summary to rosa.delgado+notes@example.invalid when it is ready.",
+   "spans": [
+    [
+     20,
+     54
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0012",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "You can reach the archivist at henrik-voss@post.example.test for the original scans.",
+   "spans": [
+    [
+     31,
+     60
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0013",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "\"Forward the agenda to amara.diallo@mail.example.invalid,\" she wrote in the margin.",
+   "spans": [
+    [
+     23,
+     56
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0014",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "From: yusuf_karim@example.test\nSubject: Demo ferry timetable\n\nThe draft is attached for review.",
+   "spans": [
+    [
+     6,
+     30
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0015",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Questions about the demo dataset go to elenapetrova@inbox.example.invalid, not to the front desk.",
+   "spans": [
+    [
+     39,
+     73
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0016",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "The confirmation lands in the inbox at t.novak@example.invalid within a day.",
+   "spans": [
+    [
+     39,
+     62
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0017",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Write to greta.lindholm+notes@post.example.test if the printed form bounces back.",
+   "spans": [
+    [
+     9,
+     47
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0018",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Her work mailbox, samir-aziz@mail.example.invalid, accepts demo mail only.",
+   "spans": [
+    [
+     18,
+     49
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0019",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Cc clara.moreau@example.test on the next revision so nothing gets lost.",
+   "spans": [
+    [
+     3,
+     28
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0020",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "The sign-up sheet lists dmitri_sokolov@inbox.example.invalid as the contact for the workshop.",
+   "spans": [
+    [
+     24,
+     60
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0021",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Send the summary to hanakimura@example.invalid when it is ready.",
+   "spans": [
+    [
+     20,
+     46
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0022",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "You can reach the archivist at l.johansson@post.example.test for the original scans.",
+   "spans": [
+    [
+     31,
+     60
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0023",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "\"Forward the agenda to mira.kovac+notes@mail.example.invalid,\" she wrote in the margin.",
+   "spans": [
+    [
+     23,
+     60
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0024",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "From: andre-boateng@example.test\nSubject: Demo ferry timetable\n\nThe draft is attached for review.",
+   "spans": [
+    [
+     6,
+     32
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0025",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "positive",
+   "text": "Questions about the demo dataset go to sofia.marino@inbox.example.invalid, not to the front desk.",
+   "spans": [
+    [
+     39,
+     73
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0026",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "The package pin reads lantern@2.4.1 in the demo registry.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0027",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "Clone it with git@tova.example.invalid:club/archive.git on the demo host.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0028",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "She posts as @tova_reads on the demo forum.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0029",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "Tickets @ 12 sample credits go on sale at noon.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0030",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "Write to tova at example dot invalid if the demo form fails.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0031",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "The handle (at)tova_reads appears in the demo credits.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0032",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "Meet @ the harbor gate when the demo ferry docks.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0033",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "Version 3.10.4 of the demo reader shipped on Tuesday.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0034",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo label says name(at)example.invalid for the archive.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0035",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "His demo signature ends with a small moth drawing.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0036",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "Price check: 4 @ 3 credits each in the demo shop.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0037",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo chat room opens @ 9 in the morning.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0038",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "Use the symbol @ to mark demo mentions in the log.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0039",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "Her demo pen name is Moth Cartographer.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0040",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo address book holds forty names and no mailboxes.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0041",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "A demo note says: ask Tova, she keeps the paper list.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0042",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo poster shows a lighthouse and a paper boat.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0043",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "Room 4 @ the demo hall hosts the weaving circle.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0044",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo ledger entry reads: one lantern, two ribbons.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0045",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "Call the demo desk before noon on weekdays.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0046",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo form wants a name, a date, and a signature.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0047",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "She signs demo mail with her initials only.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0048",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo newsletter goes out on paper, by hand.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0049",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "A demo sticky note on the monitor says: water the fern.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0050",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo mailbox on the porch is painted green.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0051",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Reach us at <farah.qureshi@example.invalid> for demo access.",
+   "spans": [
+    [
+     13,
+     42
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0052",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "MAIL THE DEMO LOG TO OTTO_LINDGREN@POST.EXAMPLE.TEST BEFORE FRIDAY.",
+   "spans": [
+    [
+     21,
+     52
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0053",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Her demo mailbox (inesduarte@mail.example.invalid) is checked twice a week.",
+   "spans": [
+    [
+     18,
+     49
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0054",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Ping v.petrov@example.test; the demo inbox fills up fast.",
+   "spans": [
+    [
+     5,
+     26
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0055",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "One line in the demo footer: zara.ahmed+notes@inbox.example.invalid",
+   "spans": [
+    [
+     29,
+     67
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0056",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "elias-roth@example.invalid \u2014 that is the demo contact, nothing else.",
+   "spans": [
+    [
+     0,
+     26
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0057",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "git@harbor.example.invalid:demo/timetable.git is the demo remote.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0058",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "deploy@host.example.invalid:~/demo is the demo target.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0059",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo pin widget@1.2.3 stays in the registry.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0060",
+   "category": "PD-013",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Per the demo note, mail the ops desk at the example dot invalid address today.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0061",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Call the demo desk at 212-555-0110 to book a slot.",
+   "spans": [
+    [
+     22,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0062",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Her demo callback number is (305) 555-0111.",
+   "spans": [
+    [
+     28,
+     42
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0063",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Text +1 415-555-0112 when the demo ferry leaves the dock.",
+   "spans": [
+    [
+     5,
+     20
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0064",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo hotline, 503.555.0113, rings in the front office.",
+   "spans": [
+    [
+     18,
+     30
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0065",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Leave a message at 617 555 0114 after the tone.",
+   "spans": [
+    [
+     19,
+     31
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0066",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "For demo repairs, dial (720)555-0115 on weekdays.",
+   "spans": [
+    [
+     23,
+     36
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0067",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "The poster lists +1 (831) 555-0116 for demo tickets.",
+   "spans": [
+    [
+     17,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0068",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "His demo line 914-555-0117 x27 forwards to the workshop.",
+   "spans": [
+    [
+     14,
+     30
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0069",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Reach the demo coordinator on 646 555-0118 ext. 38 before noon.",
+   "spans": [
+    [
+     30,
+     50
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0070",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Fax the demo form to 1-773-555-0119 if the portal fails.",
+   "spans": [
+    [
+     21,
+     35
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0071",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Call the demo desk at 212-555-0120 to book a slot.",
+   "spans": [
+    [
+     22,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0072",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Her demo callback number is (305) 555-0121.",
+   "spans": [
+    [
+     28,
+     42
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0073",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Text +1 415-555-0122 when the demo ferry leaves the dock.",
+   "spans": [
+    [
+     5,
+     20
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0074",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo hotline, 503.555.0123, rings in the front office.",
+   "spans": [
+    [
+     18,
+     30
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0075",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Leave a message at 617 555 0124 after the tone.",
+   "spans": [
+    [
+     19,
+     31
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0076",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "For demo repairs, dial (720)555-0125 on weekdays.",
+   "spans": [
+    [
+     23,
+     36
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0077",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "The poster lists +1 (831) 555-0126 for demo tickets.",
+   "spans": [
+    [
+     17,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0078",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "His demo line 914-555-0127 x37 forwards to the workshop.",
+   "spans": [
+    [
+     14,
+     30
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0079",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Reach the demo coordinator on 646 555-0128 ext. 48 before noon.",
+   "spans": [
+    [
+     30,
+     50
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0080",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Fax the demo form to 1-773-555-0129 if the portal fails.",
+   "spans": [
+    [
+     21,
+     35
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0081",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Call the demo desk at 212-555-0130 to book a slot.",
+   "spans": [
+    [
+     22,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0082",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Her demo callback number is (305) 555-0131.",
+   "spans": [
+    [
+     28,
+     42
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0083",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Text +1 415-555-0132 when the demo ferry leaves the dock.",
+   "spans": [
+    [
+     5,
+     20
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0084",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo hotline, 503.555.0133, rings in the front office.",
+   "spans": [
+    [
+     18,
+     30
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0085",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "positive",
+   "text": "Leave a message at 617 555 0134 after the tone.",
+   "spans": [
+    [
+     19,
+     31
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0086",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo order number is 123-4567.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0087",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "Call 555-0132 for the demo desk.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0088",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo hotline short code is 0132.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0089",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "Her demo extension alone is 4417.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0090",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo ISBN reads 978-3-16-148410-0.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0091",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo flight departs 2026-12-19 at 08:15.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0092",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "Version 10.2.3.4 of the demo reader is out.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0093",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo card sample is 4111 1111 1111 1111.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0094",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "Dial +44 20 7946 0958 for the London demo office.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0095",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo build is build+20261219-harbor.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0096",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "His demo locker code is 12-34-56.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0097",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo ticket costs 415 credits, taxes in.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0098",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "Room 415 seats 32 people for the demo.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0099",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo archive box 415-32 holds the maps.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0100",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "She counted 212 lanterns in the demo hall.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0101",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo timer ran 12:34:56 in the log.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0102",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "Page 415 of the demo manual shows the diagram.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0103",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo route has 32 stops and 4 ferries.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0104",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "His demo badge number is 90210.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0105",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo scale reads 415 grams for the parcel.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0106",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "Order 7734 shipped on the demo ferry.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0107",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo grid reference is 415 by 32.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0108",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "A demo chord chart lists 212 variations.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0109",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo kiln reached 1093 degrees by noon.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0110",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "negative",
+   "text": "Bus 415 leaves the demo depot at dawn.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0111",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Demo support (212-555-0150) answers after two rings.",
+   "spans": [
+    [
+     14,
+     26
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0112",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "One demo line only: (305) 555-0151",
+   "spans": [
+    [
+     20,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0113",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "\"+1 415-555-0152,\" the demo poster says, \"call before Friday.\"",
+   "spans": [
+    [
+     1,
+     16
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0114",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Book the demo slot on 503.555.0153 \u2014 mornings fill first.",
+   "spans": [
+    [
+     22,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0115",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Two demo lines: 617 555 0154 for sales, and the desk line after it.",
+   "spans": [
+    [
+     16,
+     28
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0116",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "End of the demo footer: (720)555-0155",
+   "spans": [
+    [
+     24,
+     37
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0117",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo number 415-555-013 is missing a digit.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0118",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo string 415 555 01322 has one digit too many.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0119",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Fax the demo form to 415.555.013 instead.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0120",
+   "category": "PD-014",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo line 019-415-5550 is a prop, not a number.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0121",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Use sk-s9r2kj39t924w6fb3mpfry9j for the demo deploy, then revoke it.",
+   "spans": [
+    [
+     4,
+     31
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0122",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo key is ghp_ekbjdgd9pfbhg287yxytqp29mct4fs and it expires on Friday.",
+   "spans": [
+    [
+     16,
+     50
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0123",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "token: github_pat_nqfzr5b3evaugytmx44prd5ndm_qw84v7",
+   "spans": [
+    [
+     7,
+     51
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0124",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Paste `xoxb-hwmfs24atupu-adgb5j5v` into the demo settings page.",
+   "spans": [
+    [
+     7,
+     33
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0125",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Her demo bot authenticates with xoxp-chwzy4kjgfxfg79b4z4g.",
+   "spans": [
+    [
+     32,
+     57
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0126",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Rotate sk-3pahv7vrkwqummb7unpcx7hf before the demo audit.",
+   "spans": [
+    [
+     7,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0127",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo vault entry reads ghp_95npdzgxc7d2wn92f8jh4gp2etxvt8 for the test project.",
+   "spans": [
+    [
+     27,
+     61
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0128",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Sign the demo request with github_pat_7t3gmzjytdyfw6cu5uudttnyxr_r3y9bg as the key.",
+   "spans": [
+    [
+     27,
+     71
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0129",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Old demo credential xoxb-hcdrtc9jrt53-t7s5j38k still works on the sandbox.",
+   "spans": [
+    [
+     20,
+     46
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0130",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Export DEMO_KEY=xoxp-5ueh6c2e3uwgsudm9g2q in the demo shell.",
+   "spans": [
+    [
+     16,
+     41
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0131",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Use sk-f7seuctqdmdqebeyen4t5mhw for the demo deploy, then revoke it.",
+   "spans": [
+    [
+     4,
+     31
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0132",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo key is ghp_mydv3c3peey523kc9pynf696n4epnn and it expires on Friday.",
+   "spans": [
+    [
+     16,
+     50
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0133",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "token: github_pat_bhfvr8qx7tz6eewmmpb555bk27_st6cme",
+   "spans": [
+    [
+     7,
+     51
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0134",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Paste `xoxb-p92c33qgz5sp-c37t22xz` into the demo settings page.",
+   "spans": [
+    [
+     7,
+     33
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0135",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Her demo bot authenticates with xoxp-2p3t9krsxx5dp8wan5bq.",
+   "spans": [
+    [
+     32,
+     57
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0136",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Rotate sk-bkf29yztxumagwumbb3hkyjk before the demo audit.",
+   "spans": [
+    [
+     7,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0137",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo vault entry reads ghp_xpdjvc4ctzftxab6qty3cd9g3n5z58 for the test project.",
+   "spans": [
+    [
+     27,
+     61
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0138",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Sign the demo request with github_pat_mfkt6j3xfqw72fxguu2cubc4ed_yvza3r as the key.",
+   "spans": [
+    [
+     27,
+     71
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0139",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Old demo credential xoxb-egm5q3sy4qvh-6zbqpcys still works on the sandbox.",
+   "spans": [
+    [
+     20,
+     46
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0140",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Export DEMO_KEY=xoxp-cysvbq4c6jg5j6yz6r37 in the demo shell.",
+   "spans": [
+    [
+     16,
+     41
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0141",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Use sk-ms3tnywwuuhh5bx3j3wz3jdx for the demo deploy, then revoke it.",
+   "spans": [
+    [
+     4,
+     31
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0142",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo key is ghp_wfxhzssu58tzt3ks8vu585b53ras65 and it expires on Friday.",
+   "spans": [
+    [
+     16,
+     50
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0143",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "token: github_pat_pyhm9c9uvuben94kc39suj5qde_zajehg",
+   "spans": [
+    [
+     7,
+     51
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0144",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Paste `xoxb-94zsxktpgysh-84c2fckw` into the demo settings page.",
+   "spans": [
+    [
+     7,
+     33
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0145",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "positive",
+   "text": "Her demo bot authenticates with xoxp-9mnuwyhkybpsq587bc5g.",
+   "spans": [
+    [
+     32,
+     57
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0146",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo placeholder is sk-... in the guide.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0147",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "Use sk-short for the demo mock, it is not real.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0148",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo hash is 9f86d081884c7d659a2feaa0c55ad015.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0149",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "Her demo session id is 550e8400-e29b-41d4-a716-446655440000.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0150",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo token label says ghp_short on purpose.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0151",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "A demo note reads: the key lives in the vault.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0152",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo build stamp is xoxb-123 for the mock.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0153",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "Use the words open sesame for the demo door.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0154",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo code word is lantern-festival-42.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0155",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "His demo badge scans as EMP-0042 at the gate.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0156",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo coupon code is PAPERBOAT10.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0157",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "A demo string sk- appears in the alphabet song.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0158",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo serial is DEMO-DEVICE-Q-0042.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0159",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo room key hangs on hook number 7.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0160",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "Her demo password hint is: first pet, no spaces.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0161",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo API guide shows YOUR_KEY_HERE as a label.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0162",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo token bucket holds wooden chips.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0163",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "A demo passphrase example is correct horse battery.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0164",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo lock code is 4417, same as the extension.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0165",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo key fob is brass and shaped like a moth.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0166",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "Use sk_live_demo in the mock config label.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0167",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo checksum is 550e8400e29b41d4.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0168",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "Her demo recovery phrase is written on paper.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0169",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo vault door needs two people and a crank.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0170",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo guide prints github_pat_ with nothing after it.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0171",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Demo key (sk-t72pfuf97kyyhubdfmn5nmhn) \u2014 rotate it after the test.",
+   "spans": [
+    [
+     10,
+     37
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0172",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "\"ghp_mxpa6g3qy7kv9739gygekvm9tz3k2a\" is the demo key in the log line.",
+   "spans": [
+    [
+     1,
+     35
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0173",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "At the top of the demo file: github_pat_rjrc9e456xw2x57afnzxayuv6e_77c44g",
+   "spans": [
+    [
+     29,
+     73
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0174",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo key xoxb-e4f3vfe6thr8-b5c7zayn. Revoke it on Friday.",
+   "spans": [
+    [
+     13,
+     39
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0175",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Trailing demo key: xoxp-gbarpd7jm8f7j52vb222",
+   "spans": [
+    [
+     19,
+     44
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0176",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "KEY=SK-GJ6F5FQVAECVYMC4W8UCRBVG in the demo env sample.",
+   "spans": [
+    [
+     4,
+     31
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0177",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo string sk-t6wk2q4w8htxs9u is one character short of a key.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0178",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo mock ghp_bnn6ku24q28z6macewa stays under the limit.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0179",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "A demo key with a space inside: sk-rtqx7tjh3q 5vype54yxk.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0180",
+   "category": "PD-029",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo label sk_live_wdgwvcc9spv8a4rtht5s uses underscores, not a dash.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0181",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo server sits at 192.0.2.2 on the test net.",
+   "spans": [
+    [
+     24,
+     33
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0182",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "Ping 198.51.100.9 to check the demo gateway.",
+   "spans": [
+    [
+     5,
+     17
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0183",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "host=203.0.113.16 in the demo config.",
+   "spans": [
+    [
+     5,
+     17
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0184",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo log line reads: connection from 10.24.7.23 at dawn.",
+   "spans": [
+    [
+     41,
+     51
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0185",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "Open http://172.16.9.30/status for the demo health page.",
+   "spans": [
+    [
+     12,
+     23
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0186",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "Her demo laptop answered at 192.0.2.37 during the test.",
+   "spans": [
+    [
+     28,
+     38
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0187",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "The allowlist holds 198.51.100.44 for the demo range.",
+   "spans": [
+    [
+     20,
+     33
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0188",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "Route the demo traffic through 203.0.113.51 this week.",
+   "spans": [
+    [
+     31,
+     43
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0189",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "A demo scan found 10.24.7.58 listening on the lab net.",
+   "spans": [
+    [
+     18,
+     28
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0190",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo printer is 172.16.9.65 in the corner office.",
+   "spans": [
+    [
+     20,
+     31
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0191",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo server sits at 192.0.2.72 on the test net.",
+   "spans": [
+    [
+     24,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0192",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "Ping 198.51.100.79 to check the demo gateway.",
+   "spans": [
+    [
+     5,
+     18
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0193",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "host=203.0.113.86 in the demo config.",
+   "spans": [
+    [
+     5,
+     17
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0194",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo log line reads: connection from 10.24.7.93 at dawn.",
+   "spans": [
+    [
+     41,
+     51
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0195",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "Open http://172.16.9.100/status for the demo health page.",
+   "spans": [
+    [
+     12,
+     24
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0196",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "Her demo laptop answered at 192.0.2.107 during the test.",
+   "spans": [
+    [
+     28,
+     39
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0197",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "The allowlist holds 198.51.100.114 for the demo range.",
+   "spans": [
+    [
+     20,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0198",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "Route the demo traffic through 203.0.113.121 this week.",
+   "spans": [
+    [
+     31,
+     44
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0199",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "A demo scan found 10.24.7.128 listening on the lab net.",
+   "spans": [
+    [
+     18,
+     29
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0200",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo printer is 172.16.9.135 in the corner office.",
+   "spans": [
+    [
+     20,
+     32
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0201",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo server sits at 192.0.2.142 on the test net.",
+   "spans": [
+    [
+     24,
+     35
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0202",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "Ping 198.51.100.149 to check the demo gateway.",
+   "spans": [
+    [
+     5,
+     19
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0203",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "host=203.0.113.156 in the demo config.",
+   "spans": [
+    [
+     5,
+     18
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0204",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "The demo log line reads: connection from 10.24.7.163 at dawn.",
+   "spans": [
+    [
+     41,
+     52
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0205",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "positive",
+   "text": "Open http://172.16.9.170/status for the demo health page.",
+   "spans": [
+    [
+     12,
+     24
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0206",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo octet sample 192.0.2.256 is out of range.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0207",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "Version 1.2.3 of the demo reader shipped Tuesday.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0208",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "See section 4.2.1 of the demo manual.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0209",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo ratio is 3.14159 to one.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0210",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "His demo score was 9.5 out of 10.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0211",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo date stamp reads 2026.12.19 in the log.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0212",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "A demo address fragment 192.0.2 stops mid-way.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0213",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo version chain is 1.2.3.4.5 in the notes.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0214",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "Room 10.24 is on the demo floor plan.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0215",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo price is 10.24 credits per kilo.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0216",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "Chapter 172 of the demo novel is the longest.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0217",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo grid cell is 10 by 24 by 7.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0218",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "Her demo lap time was 51.100 seconds.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0219",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo recipe uses 0.5 cups of flour.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0220",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "A demo coordinate reads 41.98 north in the log.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0221",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo build is 203.0 in the registry.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0222",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "His demo rating is 8.8 on the sample card.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0223",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo odometer shows 100.240 miles.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0224",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "A demo fraction: 7/240 of the whole.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0225",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo thermometer read 16.9 at dawn.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0226",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "Version 18.2.1 of the demo tool is pinned.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0227",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo lot number is 113.7 in the book.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0228",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "She counted 198 beads in the demo jar.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0229",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "The demo angle is 51.100 degrees in the sketch.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0230",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "negative",
+   "text": "A demo shelf label reads BIN 24 7 in the store.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0231",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Demo gateway: 192.0.2.182:8080 for the test net.",
+   "spans": [
+    [
+     14,
+     25
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0232",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "One demo host only: 198.51.100.189",
+   "spans": [
+    [
+     20,
+     34
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0233",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "(203.0.113.196) is the demo lab host in the note.",
+   "spans": [
+    [
+     1,
+     14
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0234",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo footer ends with 10.24.7.203",
+   "spans": [
+    [
+     26,
+     37
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0235",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "Two demo hosts: 172.16.9.210 answers first.",
+   "spans": [
+    [
+     16,
+     28
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0236",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "http://192.0.2.217/demo is the lab page.",
+   "spans": [
+    [
+     7,
+     18
+    ]
+   ],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0237",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo sample 256.0.2.1 starts out of range.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0238",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "A demo fragment 192.0.2.999 ends out of range.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0239",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo chain 1.2.3.4.5 has five parts.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "H0240",
+   "category": "PD-032",
+   "format": "text",
+   "kind": "adversarial",
+   "text": "The demo fragment 192.0.2 has three parts only.",
+   "spans": [],
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  }
+ ]
+}

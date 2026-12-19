@@ -130,9 +130,9 @@ Measure precision, recall, missed personal data, incorrect removals, retained us
 | Accessibility and reliability | Automated checks plus keyboard, focus, announcements, narrow viewport, max-profile and adversarial capacity, transfer bounds, cancellation, reset, offline, and provider failure. Physical-device claims require physical-device proof. |
 | Release | Approved target and action, exact-artifact local checks, required independent review and repository checks, authorized deployment, and observed deployed critical flows. |
 
-### Proposed release rubric
+### Release rubric (approved)
 
-Approve these targets before qualification. They are engineering release proposals, not validated performance claims or scientifically calibrated universal thresholds.
+Approved by Dani on December 19, 2026, as proposed, with the thresholds unchanged. They are engineering release targets, not validated performance claims or scientifically calibrated universal thresholds.
 
 1. Every objective functional, security, privacy-projection, source-fidelity, and browser acceptance check passes against the candidate artifact. Source pointers and quoted spans resolve exactly in every emitted item. No unresolved blocking defect or unsupported capacity claim remains.
 2. For each of the seven extraction categories, use at least 50 held-out positive and 50 held-out negative labeled judgments, separate from development examples. Require precision of at least 0.95 and recall of at least 0.90 per category. Report TP, FP, FN, denominators, distinct example counts, and uncertainty. Multilabel examples may overlap, but disclose that overlap rather than imply 700 independent records.
@@ -140,7 +140,7 @@ Approve these targets before qualification. They are engineering release proposa
 4. Obtain genuine Jev Scores for five dimensions: functional completeness, extraction/source fidelity, privacy handling, accessibility/error handling, and security/honesty. Define ordered rubric levels at 0, 0.25, 0.5, 0.75, and 1, with the highest meaning all agreed evidence is satisfied and no blocking issue is unresolved. Require the highest level to be the most probable answer and a numeric Score of at least 0.95 in every dimension. Do not average a failing dimension away. Include a separate evidence-sufficiency judgment and route insufficient evidence to unassessable.
 5. Bind results to the exact artifact digest, model, rubric, policy/packet fingerprints, held-out dataset, and observation records. Give Jev bounded actual test results, exported-output assertions, browser DOM/interaction observations, and their artifact references. A handwritten summary alone is inadequate. Retain every failed evaluation and fix the supported issue before requalification. Do not cherry-pick a favorable rerun or hide a rubric change.
 
-Score is a probability-weighted result, so even the requested highest rubric level cannot certify universal perfection. The proposed top grade is a release-declaration condition under an approved scope, alongside hard acceptance gates. Report actual Scores, probabilities, confidence, residual limitations, and physical-device gaps without rounding them to a fictional perfect score. The Jev-scored release remains outstanding until real evaluation and authorized release evidence exist.
+Score is a probability-weighted result, so even the requested highest rubric level cannot certify universal perfection. The approved top grade is a release-declaration condition under an approved scope, alongside hard acceptance gates. Report actual Scores, probabilities, confidence, residual limitations, and physical-device gaps without rounding them to a fictional perfect score. The Jev-scored release remains outstanding until real evaluation and authorized release evidence exist.
 
 ## Approval and next work
 
