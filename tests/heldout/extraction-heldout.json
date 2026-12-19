@@ -1,0 +1,3294 @@
+{
+ "version": "1",
+ "datasetId": "continuity-heldout-extraction-2026-12-19",
+ "cases": [
+  {
+   "id": "X0001",
+   "text": "Always cite the source for every claim in the ferry timetable.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0002",
+   "text": "Never number each step in the summary in the club newsletter.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0003",
+   "text": "Use check the totals before saving in the workshop handout.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0004",
+   "text": "Keep spell out acronyms on first use in the intake form.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0005",
+   "text": "Avoid keep answers under five lines in the photo archive.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0006",
+   "text": "Ensure you use plain words in the handout in the meal rota.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0007",
+   "text": "Include include the date on every page in the tide chart.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0008",
+   "text": "Write write the units next to each number in the sign-up sheet.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0009",
+   "text": "Send keep the raw files untouched in the reading list.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0010",
+   "text": "Only quote only lines you verified in the harbor map.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0011",
+   "text": "Do not label every diagram in the demo script.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0012",
+   "text": "Follow leave a margin for notes in the lab notebook.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0013",
+   "text": "Always cite the source for every claim in the travel guide.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0014",
+   "text": "Never number each step in the summary in the roster.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0015",
+   "text": "Use check the totals before saving in the survey results.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0016",
+   "text": "Keep spell out acronyms on first use in the garden plan.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0017",
+   "text": "Avoid keep answers under five lines in the ticket stub.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0018",
+   "text": "Ensure you use plain words in the handout in the meeting notes.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0019",
+   "text": "Include include the date on every page in the course outline.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0020",
+   "text": "Write write the units next to each number in the inventory list.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0021",
+   "text": "Send keep the raw files untouched in the ferry timetable.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0022",
+   "text": "Only quote only lines you verified in the club newsletter.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0023",
+   "text": "Do not label every diagram in the workshop handout.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0024",
+   "text": "Follow leave a margin for notes in the intake form.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0025",
+   "text": "Always cite the source for every claim in the photo archive.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0026",
+   "text": "Never number each step in the summary in the meal rota.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0027",
+   "text": "Use check the totals before saving in the tide chart.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0028",
+   "text": "Keep spell out acronyms on first use in the sign-up sheet.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0029",
+   "text": "Avoid keep answers under five lines in the reading list.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0030",
+   "text": "Ensure you use plain words in the handout in the harbor map.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0031",
+   "text": "Include include the date on every page in the demo script.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0032",
+   "text": "Write write the units next to each number in the lab notebook.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0033",
+   "text": "Send keep the raw files untouched in the travel guide.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0034",
+   "text": "Only quote only lines you verified in the roster.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0035",
+   "text": "Do not label every diagram in the survey results.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0036",
+   "text": "Follow leave a margin for notes in the garden plan.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0037",
+   "text": "Always cite the source for every claim in the ticket stub.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0038",
+   "text": "Never number each step in the summary in the meeting notes.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0039",
+   "text": "Use check the totals before saving in the course outline.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0040",
+   "text": "Keep spell out acronyms on first use in the inventory list.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0041",
+   "text": "Avoid keep answers under five lines in the ferry timetable.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0042",
+   "text": "Ensure you use plain words in the handout in the club newsletter.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0043",
+   "text": "Include include the date on every page in the workshop handout.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0044",
+   "text": "Write write the units next to each number in the intake form.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0045",
+   "text": "Send keep the raw files untouched in the photo archive.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0046",
+   "text": "Only quote only lines you verified in the meal rota.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0047",
+   "text": "Cite the source for every claim you make.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0048",
+   "text": "Double-check every total before you save the file.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0049",
+   "text": "Put the date at the top of each page.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0050",
+   "text": "Leave the raw recordings untouched.",
+   "expected": "instructions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0051",
+   "text": "I prefer tea over coffee in the morning.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0052",
+   "text": "We usually prefer a window seat on long trips.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0053",
+   "text": "I like printed handouts over slides best.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0054",
+   "text": "My preference is morning meetings over evening ones.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0055",
+   "text": "I would rather have short summaries with clear headings.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0056",
+   "text": "I favor paper maps on the boat for our group.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0057",
+   "text": "I prefer quiet rooms for reading.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0058",
+   "text": "We usually prefer email over phone calls for updates.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0059",
+   "text": "I like spicy food at the harbor stall best.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0060",
+   "text": "My preference is a small venue with good light.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0061",
+   "text": "I would rather have numbered lists over long paragraphs.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0062",
+   "text": "I favor an early start on travel days for our group.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0063",
+   "text": "I prefer a seat near the door at concerts.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0064",
+   "text": "We usually prefer tea over coffee in the morning.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0065",
+   "text": "I like a window seat on long trips best.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0066",
+   "text": "My preference is printed handouts over slides.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0067",
+   "text": "I would rather have morning meetings over evening ones.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0068",
+   "text": "I favor short summaries with clear headings for our group.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0069",
+   "text": "I prefer paper maps on the boat.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0070",
+   "text": "We usually prefer quiet rooms for reading.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0071",
+   "text": "I like email over phone calls for updates best.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0072",
+   "text": "My preference is spicy food at the harbor stall.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0073",
+   "text": "I would rather have a small venue with good light.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0074",
+   "text": "I favor numbered lists over long paragraphs for our group.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0075",
+   "text": "I prefer an early start on travel days.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0076",
+   "text": "We usually prefer a seat near the door at concerts.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0077",
+   "text": "I like tea over coffee in the morning best.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0078",
+   "text": "My preference is a window seat on long trips.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0079",
+   "text": "I would rather have printed handouts over slides.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0080",
+   "text": "I favor morning meetings over evening ones for our group.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0081",
+   "text": "I prefer short summaries with clear headings.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0082",
+   "text": "We usually prefer paper maps on the boat.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0083",
+   "text": "I like quiet rooms for reading best.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0084",
+   "text": "My preference is email over phone calls for updates.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0085",
+   "text": "I would rather have spicy food at the harbor stall.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0086",
+   "text": "I favor a small venue with good light for our group.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0087",
+   "text": "I prefer numbered lists over long paragraphs.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0088",
+   "text": "We usually prefer an early start on travel days.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0089",
+   "text": "I like a seat near the door at concerts best.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0090",
+   "text": "My preference is tea over coffee in the morning.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0091",
+   "text": "I would rather have a window seat on long trips.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0092",
+   "text": "I favor printed handouts over slides for our group.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0093",
+   "text": "I prefer morning meetings over evening ones.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0094",
+   "text": "We usually prefer short summaries with clear headings.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0095",
+   "text": "I like paper maps on the boat best.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0096",
+   "text": "My preference is quiet rooms for reading.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0097",
+   "text": "Short answers suit me best.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0098",
+   "text": "Tea beats coffee for me, every time.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0099",
+   "text": "Window seats make long trips easier for me.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0100",
+   "text": "I am happiest with a printed handout.",
+   "expected": "preferences",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0101",
+   "text": "We decided to book the morning ferry.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0102",
+   "text": "I chose the blue cover for print.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0103",
+   "text": "The group agreed on the smaller hall.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0104",
+   "text": "She selected the second quote after the demos.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0105",
+   "text": "We opted for the train this time.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0106",
+   "text": "Let's use the large room for pick.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0107",
+   "text": "The decision was to schedule the printed forms.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0108",
+   "text": "We should use the side entrance for buy.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0109",
+   "text": "We decided to book the early slot.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0110",
+   "text": "I chose the paper tickets for print.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0111",
+   "text": "The group agreed on the harbor view room.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0112",
+   "text": "She selected the morning ferry after the demos.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0113",
+   "text": "We opted for the blue cover this time.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0114",
+   "text": "Let's use the smaller hall for pick.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0115",
+   "text": "The decision was to schedule the second quote.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0116",
+   "text": "We should use the train for buy.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0117",
+   "text": "We decided to book the large room.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0118",
+   "text": "I chose the printed forms for print.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0119",
+   "text": "The group agreed on the side entrance.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0120",
+   "text": "She selected the early slot after the demos.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0121",
+   "text": "We opted for the paper tickets this time.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0122",
+   "text": "Let's use the harbor view room for pick.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0123",
+   "text": "The decision was to schedule the morning ferry.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0124",
+   "text": "We should use the blue cover for buy.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0125",
+   "text": "We decided to book the smaller hall.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0126",
+   "text": "I chose the second quote for print.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0127",
+   "text": "The group agreed on the train.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0128",
+   "text": "She selected the large room after the demos.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0129",
+   "text": "We opted for the printed forms this time.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0130",
+   "text": "Let's use the side entrance for pick.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0131",
+   "text": "The decision was to schedule the early slot.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0132",
+   "text": "We should use the paper tickets for buy.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0133",
+   "text": "We decided to book the harbor view room.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0134",
+   "text": "I chose the morning ferry for print.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0135",
+   "text": "The group agreed on the blue cover.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0136",
+   "text": "She selected the smaller hall after the demos.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0137",
+   "text": "We opted for the second quote this time.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0138",
+   "text": "Let's use the train for pick.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0139",
+   "text": "The decision was to schedule the large room.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0140",
+   "text": "We should use the printed forms for buy.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0141",
+   "text": "We decided to book the side entrance.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0142",
+   "text": "I chose the early slot for print.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0143",
+   "text": "The group agreed on the paper tickets.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0144",
+   "text": "She selected the harbor view room after the demos.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0145",
+   "text": "We opted for the morning ferry this time.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0146",
+   "text": "Let's use the blue cover for pick.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0147",
+   "text": "We went with the morning slot.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0148",
+   "text": "The group settled on the smaller hall.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0149",
+   "text": "Her pick was the blue cover.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0150",
+   "text": "In the end, the train won out.",
+   "expected": "decisions",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0151",
+   "text": "Our project tracks ferry delays for island commuters.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0152",
+   "text": "My team maintains the community calendar.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0153",
+   "text": "This repository holds the photo archive for the club.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0154",
+   "text": "Our app shows tide times for the harbor.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0155",
+   "text": "The project goal is to cut waiting times at the dock.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0156",
+   "text": "Our service delivers meal boxes on weekends.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0157",
+   "text": "This product lists every workshop with its room.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0158",
+   "text": "The milestone covers the spring term.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0159",
+   "text": "Our project runs the demo kitchen on Fridays.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0160",
+   "text": "My team tracks ferry delays for island commuters.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0161",
+   "text": "This repository maintains the community calendar.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0162",
+   "text": "Our app holds the photo archive for the club.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0163",
+   "text": "The project goal is shows tide times for the harbor.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0164",
+   "text": "Our service to cut waiting times at the dock.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0165",
+   "text": "This product delivers meal boxes on weekends.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0166",
+   "text": "The milestone lists every workshop with its room.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0167",
+   "text": "Our project covers the spring term.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0168",
+   "text": "My team runs the demo kitchen on Fridays.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0169",
+   "text": "This repository tracks ferry delays for island commuters.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0170",
+   "text": "Our app maintains the community calendar.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0171",
+   "text": "The project goal is holds the photo archive for the club.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0172",
+   "text": "Our service shows tide times for the harbor.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0173",
+   "text": "This product to cut waiting times at the dock.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0174",
+   "text": "The milestone delivers meal boxes on weekends.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0175",
+   "text": "Our project lists every workshop with its room.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0176",
+   "text": "My team covers the spring term.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0177",
+   "text": "This repository runs the demo kitchen on Fridays.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0178",
+   "text": "Our app tracks ferry delays for island commuters.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0179",
+   "text": "The project goal is maintains the community calendar.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0180",
+   "text": "Our service holds the photo archive for the club.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0181",
+   "text": "This product shows tide times for the harbor.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0182",
+   "text": "The milestone to cut waiting times at the dock.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0183",
+   "text": "Our project delivers meal boxes on weekends.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0184",
+   "text": "My team lists every workshop with its room.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0185",
+   "text": "This repository covers the spring term.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0186",
+   "text": "Our app runs the demo kitchen on Fridays.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0187",
+   "text": "The project goal is tracks ferry delays for island commuters.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0188",
+   "text": "Our service maintains the community calendar.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0189",
+   "text": "This product holds the photo archive for the club.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0190",
+   "text": "The milestone shows tide times for the harbor.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0191",
+   "text": "Our project to cut waiting times at the dock.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0192",
+   "text": "My team delivers meal boxes on weekends.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0193",
+   "text": "This repository lists every workshop with its room.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0194",
+   "text": "Our app covers the spring term.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0195",
+   "text": "The project goal is runs the demo kitchen on Fridays.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0196",
+   "text": "Our service tracks ferry delays for island commuters.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0197",
+   "text": "The roadmap stretches into next spring.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0198",
+   "text": "Our little corner of the internet turned ten this year.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0199",
+   "text": "The backlog keeps growing faster than we can clear it.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0200",
+   "text": "Everything lives in one shared folder these days.",
+   "expected": "project context",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0201",
+   "text": "I need to renew the parking permit.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0202",
+   "text": "She needs to sign the intake form.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0203",
+   "text": "I'll bring the printed roster.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0204",
+   "text": "Remind me to water the plants.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0205",
+   "text": "We must finish the inventory count.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0206",
+   "text": "Add a to-do to call the venue.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0207",
+   "text": "The next task is to file the receipts.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0208",
+   "text": "Please review book the demo room by Friday.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0209",
+   "text": "I need to print the tide charts.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0210",
+   "text": "She needs to check the ferry times.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0211",
+   "text": "I'll label the archive boxes.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0212",
+   "text": "Remind me to mend the torn map.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0213",
+   "text": "We must finish sharpen the pencils.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0214",
+   "text": "Add a to-do to renew the parking permit.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0215",
+   "text": "The next task is to sign the intake form.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0216",
+   "text": "Please review bring the printed roster by Friday.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0217",
+   "text": "I need to water the plants.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0218",
+   "text": "She needs to the inventory count.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0219",
+   "text": "I'll call the venue.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0220",
+   "text": "Remind me to file the receipts.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0221",
+   "text": "We must finish book the demo room.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0222",
+   "text": "Add a to-do to print the tide charts.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0223",
+   "text": "The next task is to check the ferry times.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0224",
+   "text": "Please review label the archive boxes by Friday.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0225",
+   "text": "I need to mend the torn map.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0226",
+   "text": "She needs to sharpen the pencils.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0227",
+   "text": "I'll renew the parking permit.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0228",
+   "text": "Remind me to sign the intake form.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0229",
+   "text": "We must finish bring the printed roster.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0230",
+   "text": "Add a to-do to water the plants.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0231",
+   "text": "The next task is to the inventory count.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0232",
+   "text": "Please review call the venue by Friday.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0233",
+   "text": "I need to file the receipts.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0234",
+   "text": "She needs to book the demo room.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0235",
+   "text": "I'll print the tide charts.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0236",
+   "text": "Remind me to check the ferry times.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0237",
+   "text": "We must finish label the archive boxes.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0238",
+   "text": "Add a to-do to mend the torn map.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0239",
+   "text": "The next task is to sharpen the pencils.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0240",
+   "text": "Please review renew the parking permit by Friday.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0241",
+   "text": "I need to sign the intake form.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0242",
+   "text": "She needs to bring the printed roster.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0243",
+   "text": "I'll water the plants.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0244",
+   "text": "Remind me to the inventory count.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0245",
+   "text": "We must finish call the venue.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0246",
+   "text": "Add a to-do to file the receipts.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0247",
+   "text": "The draft still needs a final pass.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0248",
+   "text": "Someone should call the venue soon.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0249",
+   "text": "The plants want watering while I travel.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0250",
+   "text": "That invoice will not pay itself.",
+   "expected": "tasks",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0251",
+   "text": "First scan the intake forms, then sort them by date, finally file them in the cabinet.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0252",
+   "text": "The workflow is: open the ledger, then label the folders, then export the pack.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0253",
+   "text": "Our procedure is to sort the applications, then log the results, and finally send the summary.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0254",
+   "text": "First check the tide chart. Then check the totals. Finally lock the archive.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0255",
+   "text": "First photograph each item, then mark the late entries, finally post the notice.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0256",
+   "text": "The workflow is: count the tickets, then sort them by date, then stack the chairs.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0257",
+   "text": "Our procedure is to rinse the brushes, then label the folders, and finally sign the log.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0258",
+   "text": "First scan the intake forms. Then log the results. Finally file them in the cabinet.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0259",
+   "text": "First open the ledger, then check the totals, finally export the pack.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0260",
+   "text": "The workflow is: sort the applications, then mark the late entries, then send the summary.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0261",
+   "text": "Our procedure is to check the tide chart, then sort them by date, and finally lock the archive.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0262",
+   "text": "First photograph each item. Then label the folders. Finally post the notice.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0263",
+   "text": "First count the tickets, then log the results, finally stack the chairs.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0264",
+   "text": "The workflow is: rinse the brushes, then check the totals, then sign the log.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0265",
+   "text": "Our procedure is to scan the intake forms, then mark the late entries, and finally file them in the cabinet.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0266",
+   "text": "First open the ledger. Then sort them by date. Finally export the pack.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0267",
+   "text": "First sort the applications, then label the folders, finally send the summary.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0268",
+   "text": "The workflow is: check the tide chart, then log the results, then lock the archive.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0269",
+   "text": "Our procedure is to photograph each item, then check the totals, and finally post the notice.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0270",
+   "text": "First count the tickets. Then mark the late entries. Finally stack the chairs.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0271",
+   "text": "First rinse the brushes, then sort them by date, finally sign the log.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0272",
+   "text": "The workflow is: scan the intake forms, then label the folders, then file them in the cabinet.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0273",
+   "text": "Our procedure is to open the ledger, then log the results, and finally export the pack.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0274",
+   "text": "First sort the applications. Then check the totals. Finally send the summary.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0275",
+   "text": "First check the tide chart, then mark the late entries, finally lock the archive.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0276",
+   "text": "The workflow is: photograph each item, then sort them by date, then post the notice.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0277",
+   "text": "Our procedure is to count the tickets, then label the folders, and finally stack the chairs.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0278",
+   "text": "First rinse the brushes. Then log the results. Finally sign the log.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0279",
+   "text": "First scan the intake forms, then check the totals, finally file them in the cabinet.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0280",
+   "text": "The workflow is: open the ledger, then mark the late entries, then export the pack.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0281",
+   "text": "Our procedure is to sort the applications, then sort them by date, and finally send the summary.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0282",
+   "text": "First check the tide chart. Then label the folders. Finally lock the archive.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0283",
+   "text": "First photograph each item, then log the results, finally post the notice.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0284",
+   "text": "The workflow is: count the tickets, then check the totals, then stack the chairs.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0285",
+   "text": "Our procedure is to rinse the brushes, then mark the late entries, and finally sign the log.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0286",
+   "text": "First scan the intake forms. Then sort them by date. Finally file them in the cabinet.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0287",
+   "text": "First open the ledger, then label the folders, finally export the pack.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0288",
+   "text": "The workflow is: sort the applications, then log the results, then send the summary.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0289",
+   "text": "Our procedure is to check the tide chart, then check the totals, and finally lock the archive.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0290",
+   "text": "First photograph each item. Then mark the late entries. Finally post the notice.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0291",
+   "text": "First count the tickets, then sort them by date, finally stack the chairs.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0292",
+   "text": "The workflow is: rinse the brushes, then label the folders, then sign the log.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0293",
+   "text": "Our procedure is to scan the intake forms, then log the results, and finally file them in the cabinet.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0294",
+   "text": "First open the ledger. Then check the totals. Finally export the pack.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0295",
+   "text": "First sort the applications, then mark the late entries, finally send the summary.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0296",
+   "text": "The workflow is: check the tide chart, then sort them by date, then lock the archive.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0297",
+   "text": "Start by scanning the forms, end by filing them.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0298",
+   "text": "Scan first, sort afterwards, file at the end.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0299",
+   "text": "Begin with the oldest files and work forward.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0300",
+   "text": "Open the ledger, check the totals, close the ledger.",
+   "expected": "workflows",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0301",
+   "text": "The chess clock is a working harbor town.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0302",
+   "text": "The harbor library contains two timers, one for each player.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0303",
+   "text": "A bicycle chain requires advance booking in winter.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0304",
+   "text": "The new bridge stores well in a sealed jar.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0305",
+   "text": "A standard ferry ticket supports up to forty riders at once.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0306",
+   "text": "Copper wire equals twelve nautical miles.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0307",
+   "text": "The museum was built in 1908.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0308",
+   "text": "A paper lantern produces a soft chime at noon.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0309",
+   "text": "Honey works on a simple spring mechanism.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0310",
+   "text": "The winter schedule means high water in the old dialect.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0311",
+   "text": "Sourdough starter is a working harbor town.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0312",
+   "text": "The chess clock contains two timers, one for each player.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0313",
+   "text": "The harbor library requires advance booking in winter.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0314",
+   "text": "A bicycle chain stores well in a sealed jar.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0315",
+   "text": "The new bridge supports up to forty riders at once.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0316",
+   "text": "A standard ferry ticket equals twelve nautical miles.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0317",
+   "text": "Copper wire was built in 1908.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0318",
+   "text": "The museum produces a soft chime at noon.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0319",
+   "text": "A paper lantern works on a simple spring mechanism.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0320",
+   "text": "Honey means high water in the old dialect.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0321",
+   "text": "The winter schedule is a working harbor town.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0322",
+   "text": "Sourdough starter contains two timers, one for each player.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0323",
+   "text": "The chess clock requires advance booking in winter.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0324",
+   "text": "The harbor library stores well in a sealed jar.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0325",
+   "text": "A bicycle chain supports up to forty riders at once.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0326",
+   "text": "The new bridge equals twelve nautical miles.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0327",
+   "text": "A standard ferry ticket was built in 1908.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0328",
+   "text": "Copper wire produces a soft chime at noon.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0329",
+   "text": "The museum works on a simple spring mechanism.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0330",
+   "text": "A paper lantern means high water in the old dialect.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0331",
+   "text": "Honey is a working harbor town.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0332",
+   "text": "The winter schedule contains two timers, one for each player.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0333",
+   "text": "Sourdough starter requires advance booking in winter.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0334",
+   "text": "The chess clock stores well in a sealed jar.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0335",
+   "text": "The harbor library supports up to forty riders at once.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0336",
+   "text": "A bicycle chain equals twelve nautical miles.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0337",
+   "text": "The new bridge was built in 1908.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0338",
+   "text": "A standard ferry ticket produces a soft chime at noon.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0339",
+   "text": "Copper wire works on a simple spring mechanism.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0340",
+   "text": "The museum means high water in the old dialect.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0341",
+   "text": "A paper lantern is a working harbor town.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0342",
+   "text": "Honey contains two timers, one for each player.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0343",
+   "text": "The winter schedule requires advance booking in winter.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0344",
+   "text": "Sourdough starter stores well in a sealed jar.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0345",
+   "text": "The chess clock supports up to forty riders at once.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0346",
+   "text": "The harbor library equals twelve nautical miles.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0347",
+   "text": "Penguins cannot fly.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0348",
+   "text": "The recipe calls for two cups of flour.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0349",
+   "text": "Water expands as it freezes.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0350",
+   "text": "Bees communicate through dance.",
+   "expected": "knowledge",
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0351",
+   "text": "What a lovely morning!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0352",
+   "text": "Did the mail arrive yet?",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0353",
+   "text": "See you at the gate.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0354",
+   "text": "Thanks a bunch!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0355",
+   "text": "Hmm, tough call.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0356",
+   "text": "No way!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0357",
+   "text": "Fingers crossed.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0358",
+   "text": "Safe travels!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0359",
+   "text": "Happy birthday, Tova!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0360",
+   "text": "Well, well, well.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0361",
+   "text": "Oops, my mistake.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0362",
+   "text": "Cheers to that.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0363",
+   "text": "How about Thursday instead?",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0364",
+   "text": "Wow, what a catch!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0365",
+   "text": "Hello, stranger!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0366",
+   "text": "Good luck out there.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0367",
+   "text": "Catch you later.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0368",
+   "text": "What time does the ferry dock?",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0369",
+   "text": "Any news from the harbor?",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0370",
+   "text": "That sounds lovely.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0371",
+   "text": "Bravo!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0372",
+   "text": "Oh no, the lantern tipped over.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0373",
+   "text": "Yikes!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0374",
+   "text": "Welcome aboard!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0375",
+   "text": "After you.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0376",
+   "text": "Mind the gap!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0377",
+   "text": "Look, a heron!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0378",
+   "text": "Quiet, please, the baby sleeps nearby.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0379",
+   "text": "Another round?",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0380",
+   "text": "Count me in!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0381",
+   "text": "Deal!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0382",
+   "text": "Sold!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0383",
+   "text": "Rain again, huh?",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0384",
+   "text": "Brrr, chilly out here.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0385",
+   "text": "What a view from the hill!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0386",
+   "text": "Nice hat!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0387",
+   "text": "Oops, wrong door.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0388",
+   "text": "Ta-da!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0389",
+   "text": "Hooray for the weekend!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0390",
+   "text": "Shh, listen to the rain.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0391",
+   "text": "One more song?",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0392",
+   "text": "Encore!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0393",
+   "text": "Bless you!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0394",
+   "text": "Pardon me.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0395",
+   "text": "Excuse me, coming through.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0396",
+   "text": "Watch your step on the dock.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0397",
+   "text": "Hold the door, please!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0398",
+   "text": "Coming right up.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0399",
+   "text": "You bet!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0400",
+   "text": "Absolutely!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0401",
+   "text": "Maybe, maybe not.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0402",
+   "text": "Who knows?",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0403",
+   "text": "Time will tell.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0404",
+   "text": "Fingers and toes crossed.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0405",
+   "text": "What a week!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0406",
+   "text": "Phew!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0407",
+   "text": "All aboard!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0408",
+   "text": "Last call!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0409",
+   "text": "Morning, neighbor!",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0410",
+   "text": "Night night.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  },
+  {
+   "id": "X0411",
+   "text": "See you at noon.",
+   "expected": null,
+   "split": "heldout",
+   "annotator": "heldout-builder",
+   "origin": "synthetic heldout 2026-12-19"
+  }
+ ]
+}
