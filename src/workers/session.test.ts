@@ -5,7 +5,8 @@ vi.mock('../export',async original=>{
   const real=await original<typeof exporter>()
   return {...real,buildContinuityPackage:(...args:Parameters<typeof real.buildContinuityPackage>)=>{builds.count++;return real.buildContinuityPackage(...args)}}
 })
-import {AnalysisSession,page} from './session'
+import {AnalysisSession,page,transferChunks} from './session'
+import {AnalysisClient} from '../state/worker'
 import {Review} from './review'
 import {record,jsonFile} from '../../tests/core/fixtures/records'
 import {limits,type SourceText} from '../domain/types'
@@ -93,7 +94,8 @@ test('gates data on validation and privacy, sanitizes edits and resets prior res
   const listing=await s.run('items') as {rows:{id:string;text:string}[]}
   const itemId=listing.rows[0].id
   expect(listing.rows[0].text).not.toContain('@')
-  await s.run('edit',{itemId,patch:{text:'Always email demo@example.invalid.',approvedForReuse:true}})
+  await s.run('edit',{itemId,patch:{text:'Always email demo@example.invalid.'}})
+  await s.run('edit',{itemId,patch:{approvedForReuse:true}})
   const send=await s.run('packet',{itemId,permittedDeidentified:true}) as {body:string;fingerprint:string}
   expect(send.body).not.toContain('@')
   await s.run('edit',{itemId,patch:{text:'Always read the memo.'}})
@@ -257,4 +259,294 @@ test('does not keep a package that an edit made stale while it was building',asy
   await s.run('edit',{itemId,patch:{text:'I prefer numbered replies.'}})
   await building
   expect((await s.run('packagePreview',{format:'json'}) as {excerpt:string}).excerpt).toContain('I prefer numbered replies.')
+})
+
+// Ported from the old branch spec (dirty tests of Dec 19, 2026).
+test('forwards real shard progress from import to the worker callback',async()=>{
+  const s=new AnalysisSession()
+  const updates:{stage:string;completed:number;total:number|null}[]=[]
+  const files=[jsonFile('conversations-000.json',[record('First export record.')]),jsonFile('conversations-001.json',[record('Second export record.')])]
+  await s.run('import',{files},undefined,(update:{stage:string;completed:number;total:number|null})=>updates.push(update))
+  expect(updates).toEqual([
+    {stage:'import',completed:1,total:null},
+    {stage:'import',completed:2,total:null},
+  ])
+})
+test('forwards real import progress from the worker to AnalysisClient',async()=>{
+  let receive:((event:{data:unknown})=>void)|undefined
+  let messageListener:((event:{data:unknown})=>void)|undefined
+  const fakeSelf={
+    addEventListener:(_type:string,listener:(event:{data:unknown})=>void)=>{receive=listener},
+    postMessage:(data:unknown)=>messageListener?.({data}),
+  }
+  class WorkerHarness {
+    constructor() {}
+    addEventListener(type:string,listener:(event:{data:unknown})=>void) { if(type==='message') messageListener=listener }
+    postMessage(data:unknown) { receive?.({data}) }
+    terminate() {}
+  }
+  vi.stubGlobal('self',fakeSelf)
+  vi.stubGlobal('Worker',WorkerHarness)
+  vi.resetModules()
+  try {
+    await import('./analysis.worker')
+    const client=new AnalysisClient()
+    const updates:{stage:string;completed:number;total:number|null}[]=[]
+    const files=[jsonFile('conversations-000.json',[record('First export record.')]),jsonFile('conversations-001.json',[record('Second export record.')])]
+    await expect(client.call('import',{files},undefined,update=>updates.push(update))).resolves.toEqual({ready:true})
+    expect(updates.filter(update=>update.stage==='import' && update.total===null && update.completed>0).map(update=>update.completed)).toEqual([1,2])
+  } finally {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  }
+})
+test('requires a separate action to approve edited instructions for reuse',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('Always include a source reference in the handoff.'))
+  await s.run('confirm',{policy:{},removal:false})
+  await s.run('extract')
+  const listing=await s.run('items') as {rows:{id:string;approvedForReuse:boolean}[]}
+  const itemId=listing.rows[0].id
+
+  for(const extra of [{reviewed:true},{relationship:null}]) {
+    await expect(s.run('edit',{itemId,patch:{...extra,approvedForReuse:true}})).rejects.toThrow(/separate action/i)
+  }
+  await expect(s.run('edit',{itemId,patch:{text:'Always cite the source in the handoff.',approvedForReuse:true}})).rejects.toThrow(/separate action/i)
+  const afterEdit=await s.run('items') as {rows:{id:string;approvedForReuse:boolean}[]}
+  expect(afterEdit.rows[0].approvedForReuse).toBe(false)
+  await s.run('edit',{itemId,patch:{approvedForReuse:true}})
+  const afterApproval=await s.run('items') as {rows:{id:string;approvedForReuse:boolean}[]}
+  expect(afterApproval.rows[0].approvedForReuse).toBe(true)
+})
+test('keeps long raw source text in the worker and serves bounded slices with true counts',async()=>{
+  const sourceText='The private source remains available. '.repeat(1200)
+  const s=new AnalysisSession()
+  await s.run('import',input(sourceText))
+
+  const report=await s.run('validate') as {counts:{sources:number}}
+  expect(report.counts.sources).toBe(1)
+
+  const first=await s.run('sources',{raw:true,sourceId:'S1',charOffset:0}) as {
+    rows:Array<{text:string;charOffset:number;textLength:number;nextCharOffset:number|null}>,total:number,nextOffset:number|null
+  }
+  expect(first).toMatchObject({total:1,nextOffset:null,rows:[{charOffset:0,textLength:sourceText.length,nextCharOffset:16000}]})
+  expect(first.rows[0].text).toBe(sourceText.slice(0,16000))
+  expect(new TextEncoder().encode(JSON.stringify(first)).length).toBeLessThan(limits.workerBytes)
+
+  const second=await s.run('sources',{raw:true,sourceId:'S1',charOffset:first.rows[0].nextCharOffset}) as typeof first
+  expect(second.rows[0]).toMatchObject({charOffset:16000,text:sourceText.slice(16000,32000),textLength:sourceText.length,nextCharOffset:32000})
+  const final=await s.run('sources',{raw:true,sourceId:'S1',charOffset:second.rows[0].nextCharOffset}) as typeof first
+  expect(final.rows[0]).toMatchObject({charOffset:32000,text:sourceText.slice(32000),textLength:sourceText.length,nextCharOffset:null})
+})
+test('rejects a Jev receipt after the reviewed packet text changes',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('I prefer short morning reports.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const item=(await s.run('items') as {rows:{id:string}[]}).rows[0]
+  const prepared=await s.run('packet',{itemId:item.id,permittedDeidentified:true}) as {fingerprint:string;body:string}
+  expect(JSON.parse(prepared.body)).toMatchObject({purpose:'classify',candidate:{text:'I prefer short morning reports.'}})
+  await s.run('edit',{itemId:item.id,patch:{text:'The green widget exists.'}})
+  await expect(s.run('applyJev',{itemId:item.id,fingerprint:prepared.fingerprint,answer:{}}))
+    .rejects.toThrow(/packet has changed|preview it again/i)
+})
+test('preserves matching review decisions after a privacy policy change and invalidates Jev consent',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('I prefer short morning reports.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const before=(await s.run('items') as {rows:{id:string;text:string;included:boolean;reviewed:boolean;sourceIds:string[]}[]}).rows[0]
+  expect(before.text).toBe('I prefer short morning reports.')
+  await s.run('edit',{itemId:before.id,patch:{included:false,reviewed:true}})
+  const packet=await s.run('packet',{itemId:before.id,permittedDeidentified:true}) as {fingerprint:string}
+
+  await s.run('invalidate')
+  await s.run('confirm',{policy:{categories:{'PD-013':{action:'remove'}}},removal:true})
+  await s.run('extract')
+  const after=(await s.run('items') as {rows:{id:string;text:string;included:boolean;reviewed:boolean;sourceIds:string[]}[]}).rows[0]
+  expect(after).toMatchObject({text:before.text,included:false,reviewed:true,sourceIds:before.sourceIds})
+  await expect(s.run('applyJev',{itemId:after.id,fingerprint:packet.fingerprint,answer:{}})).rejects.toThrow(/packet has changed|preview it again/i)
+})
+test('does not transfer instruction approval to a sibling passage that collides after masking',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('Always use [name].\n\nAlways use Sam.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const before=(await s.run('items') as {rows:{id:string;text:string;category:string}[]}).rows
+  expect(before.map(row=>row.text)).toEqual(['Always use [name].','Always use Sam.'])
+  await s.run('edit',{itemId:before[0].id,patch:{included:true,reviewed:true}})
+  await s.run('edit',{itemId:before[0].id,patch:{approvedForReuse:true}})
+
+  await s.run('invalidate')
+  await s.run('confirm',{policy:{terms:[{value:'Sam',category:'PD-001',decision:{action:'replace',replacement:'[name]'}}]},removal:true})
+  await s.run('extract')
+
+  const after=(await s.run('items') as {rows:{text:string;included:boolean;reviewed:boolean;approvedForReuse:boolean}[]}).rows
+  expect(after).toHaveLength(1)
+  expect(after[0]).toMatchObject({text:'Always use [name].',included:true,reviewed:false,approvedForReuse:false})
+})
+test('does not transfer approval when two privacy projections reuse the same projected source span',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('X. Always use Sam. Always use Pam. Y.'))
+  const policyA={terms:[
+    {value:'X. Always use Sam.',category:'PD-001',decision:{action:'replace',replacement:'B.'}},
+    {value:'Pam',category:'PD-001',decision:{action:'replace',replacement:'Kim'}},
+    {value:'Y.',category:'PD-001',decision:{action:'replace',replacement:'C.'}},
+  ]}
+  await s.run('confirm',{policy:policyA,removal:true});await s.run('extract')
+  const firstProjection=(await s.run('sources') as {rows:{text:string}[]}).rows[0].text
+  expect(firstProjection).toBe('B. Always use Kim. C.')
+  const first=(await s.run('items') as {rows:{id:string;text:string}[]}).rows.filter(row=>row.text==='Always use Kim.')
+  expect(first).toHaveLength(1)
+  await s.run('edit',{itemId:first[0].id,patch:{included:true,reviewed:true}})
+  await s.run('edit',{itemId:first[0].id,patch:{approvedForReuse:true}})
+
+  await s.run('invalidate')
+  const policyB={terms:[
+    {value:'X.',category:'PD-001',decision:{action:'replace',replacement:'B.'}},
+    {value:'Sam',category:'PD-001',decision:{action:'replace',replacement:'Kim'}},
+    {value:'Always use Pam. Y.',category:'PD-001',decision:{action:'replace',replacement:'C.'}},
+  ]}
+  await s.run('confirm',{policy:policyB,removal:true});await s.run('extract')
+  const secondProjection=(await s.run('sources') as {rows:{text:string}[]}).rows[0].text
+  expect(secondProjection).toBe(firstProjection)
+  const second=(await s.run('items') as {rows:{id:string;text:string;reviewed:boolean;approvedForReuse:boolean}[]}).rows.filter(row=>row.text==='Always use Kim.')
+  expect(second).toHaveLength(1)
+  expect(second[0]).toMatchObject({reviewed:false,approvedForReuse:false})
+})
+test('preserves edited review state and its current receipt after unchanged privacy confirmation',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('I prefer short morning reports.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const before=(await s.run('items') as {rows:{id:string;text:string}[]}).rows[0]
+  await s.run('edit',{itemId:before.id,patch:{text:'I prefer concise morning briefs.',included:false,reviewed:true}})
+  const edited=(await s.run('items') as {rows:{id:string;text:string}[]}).rows[0]
+  const packet=await s.run('packet',{itemId:edited.id,permittedDeidentified:true}) as {fingerprint:string}
+  await s.run('applyJev',{itemId:edited.id,fingerprint:packet.fingerprint,answer:{model:'jev-1.14.0',packetFingerprint:packet.fingerprint,requestId:'example',usage:{input_tokens:1,output_tokens:1},answers:{category:{type:'choice',choice:'knowledge',confidence:0.7,probabilities:{knowledge:1}},fits:{type:'noul',noul:0.87},quality:{type:'score',score:0.8,confidence:0.7}}}})
+
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+
+  const after=(await s.run('items') as {rows:{id:string;text:string;included:boolean;reviewed:boolean}[]}).rows[0]
+  expect(after).toMatchObject({text:'I prefer concise morning briefs.',included:false,reviewed:true})
+  expect((await s.run('receipt',{itemId:after.id}) as {receipt:unknown}).receipt).not.toBeNull()
+})
+
+test('review decision keys bind original source changes even when the projected source and item stay the same',()=>{
+  const makeSource=(email:string):SourceText=>({
+    id:'source-A',text:`I prefer concise replies. Contact ${email}.`,role:'user',branch:'active',
+    conversation:'conversation-A',node:'message-A',part:0,parent:null,file:'conversations.json',time:null,
+  })
+  const policy={}
+  const firstSource=makeSource('alice@example.invalid')
+  const secondSource=makeSource('bobby@example.invalid')
+  const firstReview=new Review(projectPrivacy([firstSource],policy,true))
+  const firstItem=firstReview.items[0]
+  expect(firstItem.text).toBe('I prefer concise replies.')
+  firstReview.edit(firstItem.id,{included:false,reviewed:true})
+  const session=new AnalysisSession() as unknown as {
+    bundle:{sources:SourceText[]};review:Review;pendingDecisions?:unknown[];
+    captureDecisions:()=>{key:string;included:boolean;reviewed:boolean;approvedForReuse:boolean}[];
+    restoreDecisions:()=>void;
+  }
+  session.bundle={sources:[firstSource]}
+  session.review=firstReview
+  const decisions=session.captureDecisions()
+  expect(decisions).toHaveLength(1)
+  expect(decisions[0].key).not.toContain(firstSource.text)
+
+  const secondReview=new Review(projectPrivacy([secondSource],policy,true))
+  expect(secondReview.items[0].text).toBe(firstItem.text)
+  session.bundle={sources:[secondSource]}
+  session.review=secondReview
+  session.pendingDecisions=decisions
+  session.restoreDecisions()
+  expect(secondReview.items[0]).toMatchObject({included:true,reviewed:false})
+})
+
+test('captures and restores 40,000 distinct candidates without copying full source text into decisions',async()=>{
+  const sources=Array.from({length:40},(_,sourceIndex)=>{
+    const lines=Array.from({length:1000},(_,sentenceIndex)=>{
+      const label=`${String(sourceIndex).padStart(2,'0')}-${String(sentenceIndex).padStart(4,'0')}`
+      return `Always cite option ${label}.`.padEnd(48,'x')
+    })
+    return record(lines.join('\n\n'),`conversation-${sourceIndex}`)
+  })
+  const file=jsonFile('conversations.json',sources)
+  const session=new AnalysisSession()
+  const heap=()=>((globalThis as unknown as {process?:{memoryUsage?:()=>{heapUsed:number}}}).process?.memoryUsage?.().heapUsed ?? 0)
+  const memory=[{stage:'before import',heapUsed:heap()}]
+  await session.run('import',{files:[file]})
+  memory.push({stage:'after import',heapUsed:heap()})
+  await session.run('confirm',{policy:{},removal:true})
+  const initial=await session.run('extract') as {total:number}
+  expect(initial.total).toBe(40_000)
+  const snapshot=session as unknown as {captureDecisions:()=>{key:string}[]}
+  const decisions=snapshot.captureDecisions()
+  expect(decisions).toHaveLength(40_000)
+  expect(new Set(decisions.map(decision=>decision.key)).size).toBe(40_000)
+  memory.push({stage:'after extraction',heapUsed:heap()})
+  const chosen=[]
+  for(const offset of [0,20_000,39_999]) chosen.push((await session.run('items',{offset}) as {rows:{id:string}[]}).rows[0])
+  for(const item of chosen.slice(0,2)) await session.run('edit',{itemId:item.id,patch:{included:false,reviewed:true}})
+  await session.run('edit',{itemId:chosen[2].id,patch:{reviewed:true}})
+  await session.run('edit',{itemId:chosen[2].id,patch:{approvedForReuse:true}})
+  await session.run('invalidate')
+  memory.push({stage:'after invalidation',heapUsed:heap()})
+  await session.run('confirm',{policy:{},removal:true})
+  const restored=await session.run('extract') as {total:number}
+  expect(restored.total).toBe(40_000)
+  memory.push({stage:'after re-extraction',heapUsed:heap()})
+  const allRestored:{id:string;included:boolean;reviewed:boolean;approvedForReuse:boolean}[]=[]
+  for(let offset=0;offset<40_000;) {
+    const result=await session.run('items',{offset}) as {rows:typeof allRestored;nextOffset:number|null}
+    allRestored.push(...result.rows)
+    if(result.nextOffset===null) break
+    offset=result.nextOffset
+  }
+  expect(allRestored).toHaveLength(40_000)
+  const selectedExcluded=new Set(chosen.slice(0,2).map(item=>item.id)), selectedApproved=chosen[2].id
+  for(const item of allRestored) {
+    if(selectedExcluded.has(item.id)) expect(item).toMatchObject({included:false,reviewed:true,approvedForReuse:false})
+    else if(item.id===selectedApproved) expect(item).toMatchObject({included:true,reviewed:true,approvedForReuse:true})
+    else expect(item).toMatchObject({included:true,reviewed:false,approvedForReuse:false})
+  }
+  const decisionState=session as unknown as {pendingDecisions?:{key:string}[]}
+  expect(decisionState.pendingDecisions).toBeUndefined()
+  const processLike=(globalThis as unknown as {process?:{env?:Record<string,string|undefined>}}).process
+  if(processLike?.env?.CONTINUITY_MEMORY_REPORT==='1') console.info('continuity-session-memory '+JSON.stringify(memory))
+},20_000)
+test('does not retain a Jev receipt after edited text is reconfirmed',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('I prefer short morning reports.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const item=(await s.run('items') as {rows:{id:string}[]}).rows[0]
+  const packet=await s.run('packet',{itemId:item.id,permittedDeidentified:true}) as {fingerprint:string}
+  await s.run('applyJev',{itemId:item.id,fingerprint:packet.fingerprint,answer:{model:'jev-1.14.0',packetFingerprint:packet.fingerprint,requestId:'example',usage:{input_tokens:1,output_tokens:1},answers:{category:{type:'choice',choice:'knowledge',confidence:0.7,probabilities:{knowledge:1}},fits:{type:'noul',noul:0.87},quality:{type:'score',score:0.8,confidence:0.7}}}})
+  await s.run('edit',{itemId:item.id,patch:{text:'I prefer concise morning briefs.'}})
+
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+
+  const after=(await s.run('items') as {rows:{id:string;text:string}[]}).rows[0]
+  expect(after.text).toBe('I prefer concise morning briefs.')
+  expect((await s.run('receipt',{itemId:after.id}) as {receipt:unknown}).receipt).toBeNull()
+})
+test('clears an existing Jev receipt when the privacy policy changes',async()=>{
+  const s=new AnalysisSession()
+  await s.run('import',input('The blue widget exists.'))
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const item=(await s.run('unclassified') as {rows:{id:string}[]}).rows[0]
+  const packet=await s.run('packet',{itemId:item.id,permittedDeidentified:true}) as {fingerprint:string}
+  await s.run('applyJev',{itemId:item.id,fingerprint:packet.fingerprint,answer:{model:'jev-1.14.0',packetFingerprint:packet.fingerprint,requestId:'example',usage:{input_tokens:1,output_tokens:1},answers:{category:{type:'choice',choice:'knowledge',confidence:0.7,probabilities:{knowledge:1}},fits:{type:'noul',noul:0.87},quality:{type:'score',score:0.8,confidence:0.7}}}})
+  expect((await s.run('receipt',{itemId:item.id}) as {receipt:unknown}).receipt).not.toBeNull()
+
+  await s.run('confirm',{policy:{categories:{'PD-013':{action:'remove'}}},removal:true})
+  await s.run('extract')
+
+  expect((await s.run('receipt',{itemId:item.id}) as {receipt:unknown}).receipt).toBeNull()
+})
+test('bounds each download message and each paginated result',()=>{
+  const data=Uint8Array.from({length:limits.workerBytes*3},(_,i)=>i%255)
+  const chunks=[...transferChunks(data)]
+  expect(chunks.every(b=>b.byteLength+64<=limits.workerBytes)).toBe(true)
+  expect(Array.from(new Uint8Array(chunks[2]))[0]).toBe(data[chunks[0].byteLength+chunks[1].byteLength])
+  const result=page(Array.from({length:100},()=>({text:'\u0000'.repeat(8000)})),0)
+  expect(new TextEncoder().encode(JSON.stringify(result)).length).toBeLessThan(limits.workerBytes)
+  expect(result.nextOffset).toBeGreaterThan(0)
 })

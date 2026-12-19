@@ -17,6 +17,11 @@ export function page<T,U=T>(all:readonly T[], requested:unknown, transform:(item
   const next=offset+rows.length
   return {rows,total:all.length,nextOffset:next<all.length?next:null}
 }
+/** Split bytes into messages that each stay under the worker transfer limit. */
+export function* transferChunks(data:Uint8Array) {
+  const size=Math.max(1,limits.workerBytes-64)
+  for(let start=0;start<data.length;start+=size) yield data.subarray(start,Math.min(start+size,data.length))
+}
 export function textSlice(text:string,offset:unknown) {
   const start=Math.min(integer(offset),text.length)
   let end=Math.min(start+16000,text.length)

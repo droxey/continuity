@@ -13,6 +13,117 @@ interface Node {
 }
 const node = (): Node => ({ next: new Map(), fallback: 0, suffix: 0 });
 
+interface SymbolGroup {
+  starter: string | null;
+  starterStart: number;
+  starterEnd: number;
+  marks: {symbol:string; start:number; end:number}[];
+}
+// Split text into starter-plus-marks groups in folded form, keeping the
+// original UTF-16 range of every folded symbol.
+function symbolGroups(text: string): SymbolGroup[] {
+  const isMark = (char: string) => /^\p{M}$/u.test(char);
+  const groups: SymbolGroup[] = [];
+  for (let offset = 0; offset < text.length;) {
+    const first = text.codePointAt(offset)!;
+    const firstWidth = first > 0xffff ? 2 : 1;
+    let groupEnd = offset + firstWidth;
+    const groupOffsets: number[] = [offset];
+    if (first < 128 && !isMark(String.fromCodePoint(first))) {
+      groups.push({starter:ascii[first], starterStart:offset, starterEnd:groupEnd, marks:[]});
+      offset = groupEnd;
+      continue;
+    }
+    while (groupEnd < text.length) {
+      const code = text.codePointAt(groupEnd)!;
+      const char = String.fromCodePoint(code);
+      if (!isMark(char)) break;
+      groupOffsets.push(groupEnd);
+      groupEnd += code > 0xffff ? 2 : 1;
+    }
+    const folded = fold(text.slice(offset, groupEnd));
+    const symbols: string[] = [];
+    for (let k = 0; k < folded.length;) {
+      const code = folded.codePointAt(k)!;
+      const step = code > 0xffff ? 2 : 1;
+      symbols.push(folded.slice(k, k + step));
+      k += step;
+    }
+    // Folding can reorder marks, so a folded symbol takes the range of the
+    // source character that folds to the same symbol, not its position.
+    const rangesBySymbol = new Map<string, {start:number; end:number}[]>();
+    for (const sourceOffset of groupOffsets) {
+      const sourceChar = text.codePointAt(sourceOffset)!;
+      const range = {start:sourceOffset, end:sourceOffset + (sourceChar > 0xffff ? 2 : 1)};
+      for (const symbol of fold(String.fromCodePoint(sourceChar))) {
+        const queue = rangesBySymbol.get(symbol) ?? [];
+        queue.push(range);
+        rangesBySymbol.set(symbol, queue);
+      }
+    }
+    const rangeOf = (symbolIndex: number) => {
+      const queue = rangesBySymbol.get(symbols[symbolIndex]);
+      if (queue?.length) return queue.shift()!;
+      const sourceOffset = groupOffsets[Math.min(symbolIndex, groupOffsets.length - 1)];
+      const sourceChar = text.codePointAt(sourceOffset)!;
+      return {start:sourceOffset, end:sourceOffset + (sourceChar > 0xffff ? 2 : 1)};
+    };
+    if (isMark(String.fromCodePoint(first))) {
+      groups.push({starter:null, starterStart:offset, starterEnd:offset,
+        marks:symbols.map((symbol, i) => ({symbol, ...rangeOf(i)}))});
+    } else {
+      groups.push({starter:symbols[0] ?? '', starterStart:groupOffsets[0], starterEnd:rangeOf(0).end,
+        marks:symbols.slice(1).map((symbol, i) => ({symbol, ...rangeOf(i + 1)}))});
+    }
+    offset = groupEnd;
+  }
+  return groups;
+}
+
+/**
+ * Match one reviewed span value against text, group by group. A key group
+ * matches when its starter is equal and its combining marks are a subset of
+ * the text group's marks, so a value still matches when the text carries
+ * extra marks or the marks were written in another order. The returned range
+ * ends at the last matched mark, leaving unmatched marks in place.
+ */
+export function* matchSpanValue(text: string, foldedKey: string) {
+  if (!foldedKey) return;
+  const keyGroups = symbolGroups(foldedKey);
+  const textGroups = symbolGroups(text);
+  if (!keyGroups.length || keyGroups.length > textGroups.length) return;
+  const subset = (need: {symbol:string}[], have: {symbol:string}[]) => {
+    const counts = new Map<string, number>();
+    for (const mark of have) counts.set(mark.symbol, (counts.get(mark.symbol) ?? 0) + 1);
+    for (const mark of need) {
+      const left = counts.get(mark.symbol) ?? 0;
+      if (!left) return false;
+      counts.set(mark.symbol, left - 1);
+    }
+    return true;
+  };
+  for (let g = 0; g + keyGroups.length <= textGroups.length; g++) {
+    let ok = true;
+    for (let j = 0; j < keyGroups.length && ok; j++) {
+      const key = keyGroups[j], found = textGroups[g + j];
+      if (key.starter !== found.starter || !subset(key.marks, found.marks)) ok = false;
+    }
+    if (!ok) continue;
+    const first = textGroups[g], lastKey = keyGroups[keyGroups.length - 1], last = textGroups[g + keyGroups.length - 1];
+    let end = last.starterEnd;
+    if (lastKey.marks.length) {
+      const remaining = lastKey.marks.map(mark => mark.symbol);
+      for (const mark of last.marks) {
+        const at = remaining.indexOf(mark.symbol);
+        if (at >= 0) { remaining.splice(at, 1); end = Math.max(end, mark.end); }
+      }
+    }
+    const start = first.starter === null && first.marks.length ? first.marks[0].start : first.starterStart;
+    yield {start, end};
+    g += keyGroups.length - 1;
+  }
+}
+
 export class LiteralIndex {
   private entries: Node[] = [node()];
   private lengths = new Map<string, number>();

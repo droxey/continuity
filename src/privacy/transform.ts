@@ -1,6 +1,6 @@
 import type { SourceText } from '../domain/types';
 import { decisionFor, localMatches, scanPrivacy } from './detect';
-import { fold, LiteralIndex } from './literals';
+import { fold, LiteralIndex, matchSpanValue } from './literals';
 import type { Decision, PrivacyPolicy } from './types';
 
 type Rule = {category:string; decision:Decision; priority:number};
@@ -72,20 +72,47 @@ export function projectPrivacy(sources: readonly SourceText[], policy: PrivacyPo
     if (!occurred.has(fold(term.value))) add(term.value,{category:term.category,decision:term.decision,priority:2});
   }
   const index = new LiteralIndex(removal ? rules.keys() : []);
-  const shared = {rules,index};
+  // Manual span values also match group by group, so a span still matches a
+  // copy whose combining marks were reordered or gained an extra mark.
+  const spanRules = new Map<string,Rule>();
+  for (const finding of findings) {
+    if (finding.origin !== 'manual') continue;
+    const key = fold(finding.value);
+    const rule = rules.get(key);
+    if (rule && rule.decision.action !== 'keep') spanRules.set(key, rule);
+  }
+  const shared = {rules,index,spanRules};
   const aliases = new Map<string,string>();
   const projector = textProjector(shared,policy,removal,aliases);
-  const projected = sources.map(source=>({...source,text:projector.projectText(source.text)}));
+  const sourceRanges = new Map<string,{starts:number[];ends:number[]}>();
+  const projected = sources.map(source=>{
+    const origin = projector.projectWithOrigins(source.text);
+    sourceRanges.set(source.id,{starts:origin.starts,ends:origin.ends});
+    return {...source,text:origin.text};
+  });
+  const projectedById = new Map(projected.map(source=>[source.id,source.text] as const));
+  // Cut an excerpt from a projected source by its original range. Returns
+  // undefined when the source is unknown to this projection.
+  const excerptFrom = (sourceId:string, start:number, end:number) => {
+    const ranges = sourceRanges.get(sourceId);
+    const text = projectedById.get(sourceId);
+    if (!ranges || text === undefined) return undefined;
+    let first = -1, last = -1;
+    for (let i=0; i<ranges.starts.length; i++) {
+      if (ranges.ends[i] > start && ranges.starts[i] < end) { if (first < 0) first = i; last = i; }
+    }
+    return first < 0 ? '' : text.slice(first,last+1);
+  };
   // Aliases after the sources, so a fork projects later text exactly as a new projection would.
   const sourceAliases = new Map(aliases);
   return {
-    sources:projected, findings, ...projector,
+    sources:projected, findings, sourceRanges, excerptFrom, ...projector,
     /** A copy that shares the scan but not aliases given to text projected after the sources. */
-    fork() { return {sources:projected, findings, ...textProjector(shared,policy,removal,new Map(sourceAliases))}; },
+    fork() { return {sources:projected, findings, sourceRanges, excerptFrom, ...textProjector(shared,policy,removal,new Map(sourceAliases))}; },
   };
 }
 
-function textProjector({rules,index}:{rules:Map<string,Rule>;index:LiteralIndex}, policy:PrivacyPolicy, removal:boolean, aliases:Map<string,string>) {
+function textProjector({rules,index,spanRules}:{rules:Map<string,Rule>;index:LiteralIndex;spanRules:Map<string,Rule>}, policy:PrivacyPolicy, removal:boolean, aliases:Map<string,string>) {
   function marker(edit:Edit) {
     const {action,replacement} = edit.rule.decision;
     if (action === 'replace') return replacement?.trim() || '[removed]';
@@ -96,7 +123,7 @@ function textProjector({rules,index}:{rules:Map<string,Rule>;index:LiteralIndex}
     aliases.set(edit.key,next);
     return next;
   }
-  function apply(text:string) {
+  function editsFor(text:string): Edit[] {
     const edits: Edit[] = [];
     const push = (key:string, start:number, end:number, rule:Rule) => {
       if (rule.decision.action === 'keep') return;
@@ -108,8 +135,18 @@ function textProjector({rules,index}:{rules:Map<string,Rule>;index:LiteralIndex}
       push(key, m.start, m.end, rules.get(key) ?? {category:m.category,decision:policy.categories?.[m.category] ?? defaultDecision,priority:1});
     }
     for (const m of index.matches(text)) push(m.key,m.start,m.end,rules.get(m.key)!);
-    if (!edits.length) return {text, changed:false};
+    // Long span values are already matched by the index's native folded scan;
+    // the group matcher is only needed for short values with reordered marks.
+    for (const [key,rule] of spanRules) {
+      if ([...key].length > 128) continue;
+      for (const m of matchSpanValue(text,key)) push(key,m.start,m.end,rule);
+    }
     edits.sort((a,b)=>a.start-b.start || b.end-a.end);
+    return edits;
+  }
+  function apply(text:string) {
+    const edits = editsFor(text);
+    if (!edits.length) return {text, changed:false};
     let cursor = 0;
     const parts: string[] = [];
     for (let i = 0; i < edits.length;) {
@@ -142,6 +179,47 @@ function textProjector({rules,index}:{rules:Map<string,Rule>;index:LiteralIndex}
     if (!apply(output).changed) return output;
     throw new Error('A privacy replacement still contains a protected value. Change the replacement or review the selected term.');
   }
+  // Project a source while remembering, for every projected character, the
+  // original range it came from. A marker inherits the whole range it replaced,
+  // so an excerpt can be cut from the projection by original range even when a
+  // match crossed the excerpt boundary or marks were reordered by folding.
+  function projectWithOrigins(text:string) {
+    let starts = Array.from({length:text.length},(_,i)=>i);
+    let ends = Array.from({length:text.length},(_,i)=>i+1);
+    if (!removal) return {text, starts, ends};
+    let output = text;
+    for (let pass=0; pass<maxPasses; pass++) {
+      const edits = editsFor(output);
+      if (!edits.length) break;
+      const parts: string[] = [];
+      const nextStarts: number[] = [];
+      const nextEnds: number[] = [];
+      let cursor = 0;
+      for (let i=0; i<edits.length;) {
+        let chosen = edits[i++];
+        const start = chosen.start;
+        let end = chosen.end;
+        while (i < edits.length && edits[i].start < end) {
+          const other = edits[i++];
+          end = Math.max(end,other.end);
+          if (protection[other.rule.decision.action] > protection[chosen.rule.decision.action]) chosen = other;
+        }
+        for (let k=cursor; k<start; k++) { parts.push(output[k]); nextStarts.push(starts[k]); nextEnds.push(ends[k]); }
+        const label = marker(chosen);
+        let originStart = Infinity, originEnd = -Infinity;
+        for (let k=start; k<end; k++) { originStart = Math.min(originStart,starts[k]); originEnd = Math.max(originEnd,ends[k]); }
+        for (const ch of label) { parts.push(ch); nextStarts.push(originStart); nextEnds.push(originEnd); }
+        cursor = end;
+      }
+      for (let k=cursor; k<output.length; k++) { parts.push(output[k]); nextStarts.push(starts[k]); nextEnds.push(ends[k]); }
+      const next = parts.join('');
+      output = next; starts = nextStarts; ends = nextEnds;
+      if (next === text && pass === 0) break;
+    }
+    if (apply(output).changed)
+      throw new Error('A privacy replacement still contains a protected value. Change the replacement or review the selected term.');
+    return {text:output, starts, ends};
+  }
   function projectRange(text:string, start:number, end:number):string {
     if (!removal) return text.slice(start,end);
     // Find matches in the whole text first, then keep only the part of each
@@ -157,6 +235,10 @@ function textProjector({rules,index}:{rules:Map<string,Rule>;index:LiteralIndex}
       push(key, m.start, m.end, rules.get(key) ?? {category:m.category,decision:policy.categories?.[m.category] ?? defaultDecision,priority:1});
     }
     for (const m of index.matches(text)) push(m.key,m.start,m.end,rules.get(m.key)!);
+    for (const [key,rule] of spanRules) {
+      if ([...key].length > 128) continue;
+      for (const m of matchSpanValue(text,key)) push(key,m.start,m.end,rule);
+    }
     if (!edits.length) return text.slice(start,end);
     edits.sort((a,b)=>a.start-b.start || b.end-a.end);
     let cursor = start;
@@ -199,5 +281,5 @@ function textProjector({rules,index}:{rules:Map<string,Rule>;index:LiteralIndex}
       tail = window.slice(-overlap);
     };
   }
-  return {projectText,projectRange,assertSafe,safetyCheck};
+  return {projectText,projectRange,projectWithOrigins,assertSafe,safetyCheck};
 }
