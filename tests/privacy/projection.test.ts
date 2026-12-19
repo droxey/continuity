@@ -212,3 +212,16 @@ it('matches canonical and decomposed combining-mark order with exact original UT
     expect(()=>view.assertSafe(sourceText)).toThrow(/protected value/i);
   }
 });
+
+it('keeps origin ranges aligned after an astral replacement label',()=>{
+  const text='Casey Vale went home today.';
+  const view=projectPrivacy([source('A',text)],{terms:[{value:'Casey Vale',category:'PD-001',decision:{action:'replace',replacement:'\u{1F600} Person'}}]},true);
+  const projected=view.sources[0].text;
+  expect(projected).toBe('\u{1F600} Person went home today.');
+  const ranges=view.sourceRanges.get('A')!;
+  expect(ranges.starts).toHaveLength(projected.length);
+  expect(ranges.ends).toHaveLength(projected.length);
+  // Excerpts cut by original range after the label must not shift by the surrogate pair.
+  expect(view.excerptFrom('A',text.indexOf('went'),text.length)).toBe('went home today.');
+  expect(view.excerptFrom('A',0,text.indexOf('went'))).toBe('\u{1F600} Person ');
+});

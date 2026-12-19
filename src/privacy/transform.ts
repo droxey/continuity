@@ -208,7 +208,9 @@ function textProjector({rules,index,spanRules}:{rules:Map<string,Rule>;index:Lit
         const label = marker(chosen);
         let originStart = Infinity, originEnd = -Infinity;
         for (let k=start; k<end; k++) { originStart = Math.min(originStart,starts[k]); originEnd = Math.max(originEnd,ends[k]); }
-        for (const ch of label) { parts.push(ch); nextStarts.push(originStart); nextEnds.push(originEnd); }
+        // One origin entry per UTF-16 unit, matching starts/ends indexing elsewhere;
+        // an astral label character (emoji) occupies two units.
+        for (let k=0; k<label.length; k++) { parts.push(label[k]); nextStarts.push(originStart); nextEnds.push(originEnd); }
         cursor = end;
       }
       for (let k=cursor; k<output.length; k++) { parts.push(output[k]); nextStarts.push(starts[k]); nextEnds.push(ends[k]); }

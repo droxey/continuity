@@ -116,26 +116,103 @@ interface Evidence {
   part:number | null;
 }
 
-/** Throws unless two serialized package documents are the same canonical model. */
-export function assertCanonicalJson(actual:string, expected:string) {
-  const canon=(value:unknown):unknown=>{
-    if (Array.isArray(value)) return value.map(canon);
-    if (value !== null && typeof value === 'object')
-      return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,canon(v)]));
-    return value;
+/**
+ * Streaming safety scan for one JSON member. String values are decoded and fed
+ * to a fresh check per value as chunks arrive, so a protected value split
+ * across chunks, or across an escape sequence, is still caught, while fixed
+ * schema keys stay exempt. Only the current chunk, one bounded literal token,
+ * and each check's overlap tail are retained; the member is never assembled.
+ * Malformed JSON fails closed.
+ */
+export function createJsonValueScanner(newCheck:() => (text:string) => void) {
+  type Frame = {kind:'{'|'['; phase:'keyOrEnd'|'key'|'colon'|'value'|'valueOrEnd'|'after'};
+  const stack:Frame[] = [];
+  let rootDone = false;
+  let inString = false, stringIsKey = false;
+  let check:((text:string) => void)|undefined;
+  let escape = false, unicode = 0, unicodeValue = 0;
+  let token = '';
+  const fail = ():never => { throw new Error('The finished file could not be verified. Export it again.'); };
+  const top = () => stack[stack.length-1];
+  const canValue = () => stack.length ? top().phase === 'value' || top().phase === 'valueOrEnd' : !rootDone;
+  const afterValue = () => { if (stack.length) top().phase = 'after'; else rootDone = true; };
+  const endToken = () => {
+    if (!token) return;
+    if (!/^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)$/.test(token)) fail();
+    token = ''; afterValue();
   };
-  let a:unknown, e:unknown;
-  try { a=JSON.parse(actual); e=JSON.parse(expected); } catch { throw new Error('The package does not match the canonical package model.'); }
-  if (JSON.stringify(canon(a))!==JSON.stringify(canon(e)))
-    throw new Error('The package does not match the canonical package model.');
-}
-
-export type MarkdownOwner = {kind:'fixed'} | {kind:'source';sourceId:string;start:number;end:number;field:string} | {kind:'item';itemId:string;start:number;end:number;field:string};
-/** Throws unless the owned lines, joined in order, are the whole Markdown rendering. */
-export function assertMarkdownCoverage(actual:string, lines:readonly {text:string;owner:MarkdownOwner}[]) {
-  if (lines.map(line=>line.text).join('\n')!==actual)
-    throw new Error('The Markdown does not match the canonical package rendering.');
-  return lines;
+  const escapes:Record<string,string> = {'"':'"','\\':'\\','/':'/','b':'\b','f':'\f','n':'\n','r':'\r','t':'\t'};
+  function write(text:string) {
+    const decoded:string[] = [];
+    const flush = () => { if (check && decoded.length) check(decoded.join('')); decoded.length = 0; };
+    let i = 0;
+    while (i < text.length) {
+      if (inString) {
+        if (unicode) {
+          const c = text[i++];
+          if (!/[0-9a-fA-F]/.test(c)) fail();
+          unicodeValue = unicodeValue * 16 + parseInt(c,16);
+          if (--unicode === 0 && !stringIsKey) decoded.push(String.fromCharCode(unicodeValue));
+          continue;
+        }
+        if (escape) {
+          escape = false;
+          const c = text[i++];
+          if (c === 'u') { unicode = 4; unicodeValue = 0; }
+          else if (Object.hasOwn(escapes,c)) { if (!stringIsKey) decoded.push(escapes[c]); }
+          else fail();
+          continue;
+        }
+        let j = i;
+        while (j < text.length) { const c = text.charCodeAt(j); if (c === 0x22 || c === 0x5c || c < 0x20) break; j++; }
+        if (j > i) { if (!stringIsKey) decoded.push(text.slice(i,j)); i = j; continue; }
+        const c = text[i++];
+        if (c === '"') {
+          flush(); inString = false; check = undefined;
+          if (stringIsKey) top().phase = 'colon'; else afterValue();
+        } else if (c === '\\') escape = true;
+        else fail();
+        continue;
+      }
+      const c = text[i];
+      if (token && !/[-+0-9.eEtruefalsn]/.test(c)) { endToken(); continue; }
+      i++;
+      if (c === ' ' || c === '\n' || c === '\r' || c === '\t') continue;
+      if (token || /[-0-9tfn]/.test(c)) {
+        if (!token && !canValue()) fail();
+        token += c;
+        if (token.length > 128) fail();
+        continue;
+      }
+      if (c === '"') {
+        stringIsKey = top()?.kind === '{' && (top().phase === 'keyOrEnd' || top().phase === 'key');
+        if (!stringIsKey && !canValue()) fail();
+        inString = true;
+        check = stringIsKey ? undefined : newCheck();
+      } else if (c === '{' || c === '[') {
+        if (!canValue()) fail();
+        stack.push({kind:c, phase:c === '{' ? 'keyOrEnd' : 'valueOrEnd'});
+      } else if (c === '}' || c === ']') {
+        const frame = top();
+        if (!frame || frame.kind !== (c === '}' ? '{' : '[') ||
+            !(frame.phase === 'after' || frame.phase === (c === '}' ? 'keyOrEnd' : 'valueOrEnd'))) fail();
+        stack.pop(); afterValue();
+      } else if (c === ':') {
+        if (top()?.phase !== 'colon') fail();
+        top().phase = 'value';
+      } else if (c === ',') {
+        if (top()?.phase !== 'after') fail();
+        top().phase = top().kind === '{' ? 'key' : 'value';
+      } else fail();
+    }
+    flush();
+  }
+  function end() {
+    if (inString) fail();
+    endToken();
+    if (stack.length || !rootDone) fail();
+  }
+  return {write,end};
 }
 
 function evidenceIndex(sources:readonly SourceText[], projectText:(text:string)=>string, projectRange?:(text:string,start:number,end:number)=>string, originals?:ReadonlyMap<string,SourceText>, excerptFrom?:(sourceId:string,start:number,end:number)=>string|undefined, spansProjected=false) {
@@ -338,8 +415,8 @@ export async function buildContinuityPackage(options:PackageOptions) {
       quoteText(s.text),'');
   }
 
-  // Dynamic values were checked above before writing. The fixed format text
-  // is package-owned, so the writer needs no further scan.
+  // Dynamic values were checked above before writing; each member is also
+  // scanned as it streams out, below, so generated labels are covered too.
   const file=new FileParts();
   const chunkChars=options.chunkChars ?? defaultChunkChars;
   let excerpt:Excerpt|undefined;
@@ -347,23 +424,17 @@ export async function buildContinuityPackage(options:PackageOptions) {
     const wanted=options.excerpt?.member===name ? options.excerpt : undefined;
     // Generated labels (citation and item references) are dynamic values too:
     // a protected value equal to one of them must fail the export. JSON members
-    // are scanned by value, so fixed schema keys stay exempt; Markdown members
-    // are scanned whole, since their fixed lines are package-owned prose.
-    let written='';
-    const out=new TextOut(chunkChars,text=>{ written+=text; },emit,wanted);
+    // are scanned by decoded string value as chunks stream out, so fixed schema
+    // keys stay exempt; Markdown members are scanned whole-text incrementally,
+    // since their fixed lines are package-owned prose. Neither path retains
+    // the member: each check keeps only an overlap tail.
+    const json = removal && name.endsWith('.json')
+      ? createJsonValueScanner(() => projection.safetyCheck()) : undefined;
+    const out = new TextOut(chunkChars, json ? json.write : projection.safetyCheck(), emit, wanted);
     write(out);
-    const shown=out.end();
-    if (shown) excerpt=shown;
-    if (removal) {
-      if (name.endsWith('.json')) {
-        const walk=(value:unknown):void=>{
-          if (typeof value==='string') projection.assertSafe(value);
-          else if (Array.isArray(value)) value.forEach(walk);
-          else if (value !== null && typeof value === 'object') Object.values(value).forEach(walk);
-        };
-        walk(JSON.parse(written));
-      } else projection.assertSafe(written);
-    }
+    const shown = out.end();
+    if (shown) excerpt = shown;
+    json?.end();
   };
   const writers={'continuity.json':writeJson,'continuity.md':writeMarkdown,'manifest.json':(out:TextOut)=>out.write(manifestJson)};
   if (format==='json' || format==='markdown') {

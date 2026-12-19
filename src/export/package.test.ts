@@ -2,7 +2,7 @@ import {unzipSync} from 'fflate';
 import {expect,test} from 'vitest';
 import type {ExtractedItem,SourceText} from '../domain/types';
 import type {PrivacyPolicy} from '../privacy';
-import {buildContinuityPackage} from './package';
+import {buildContinuityPackage, createJsonValueScanner} from './package';
 
 type Built=Awaited<ReturnType<typeof buildContinuityPackage>>;
 const decode=(bytes:Uint8Array)=>new TextDecoder().decode(bytes);
@@ -177,3 +177,53 @@ test('writes the same files from a reused projection, even after it projected ot
   }
   expect(await textOf(await buildContinuityPackage({sources,items,policy,removal:true,format:'markdown',projection:reused}))).toContain('[Alias 2] joined later.');
 });
+
+test('JSON safety scan catches a protected value split across chunks and escapes, keys exempt',async()=>{
+  const {projectPrivacy}=await import('../privacy');
+  const view=projectPrivacy([protectedSource],removalPolicy,true);
+  const scan=()=>createJsonValueScanner(()=>view.safetyCheck());
+  // Value split across chunk boundaries.
+  const split=scan();
+  split.write('{"text":"Moonlit Carto');
+  expect(()=>split.write('grapher"}')).toThrow(/protected value/);
+  // Value split inside a \u escape that decodes to the space.
+  const escaped=scan();
+  escaped.write('{"text":"Moonlit\\u00');
+  expect(()=>escaped.write('20Cartographer"}')).toThrow(/protected value/);
+  // The same text as a fixed schema key is exempt; safe values pass.
+  const keyed=createJsonValueScanner(()=>projectPrivacy([source('k',null)],
+    {terms:[{value:'schemaVersion',category:'PD-001',decision:{action:'remove'}}]},true).safetyCheck());
+  keyed.write('{"schemaVer');
+  keyed.write('sion":1,"items":[]}');
+  keyed.end();
+  // Malformed JSON fails closed instead of passing unscanned.
+  for (const bad of ['{"text":"unterminated}','{"a":1,}','[1 2]','{"a":tru}','{"a":"bad\\x"}','{} {}']) {
+    const scanner=scan();
+    expect(()=>{ scanner.write(bad); scanner.end(); }).toThrow(/could not be verified/);
+  }
+});
+
+test('JSON safety scan feeds large values in bounded pieces, never one assembled member',()=>{
+  const pieces:number[]=[];
+  let checks=0;
+  const scanner=createJsonValueScanner(()=>{ checks++; return (text:string)=>pieces.push(text.length); });
+  const whole='{"text":"'+'x'.repeat(100_000)+'"}';
+  for (let i=0;i<whole.length;i+=1000) scanner.write(whole.slice(i,i+1000));
+  scanner.end();
+  expect(checks).toBe(1);
+  expect(pieces.length).toBeGreaterThan(50);
+  expect(Math.max(...pieces)).toBeLessThanOrEqual(1000);
+  expect(pieces.reduce((a,b)=>a+b,0)).toBe(100_000);
+});
+
+test.each(['json','markdown','zip'] as const)(
+  'rejects a %s export whose generated citation is protected, even at tiny chunk sizes',async(format)=>{
+    const text='Public text.';
+    await expect(buildContinuityPackage({
+      sources:[{...source('p',null),text}],
+      items:[{...item('p'),text,spans:[{sourceId:'p',start:0,end:text.length}]}],
+      policy:{terms:[{value:'S0001',category:'PD-001',decision:{action:'remove'}}]},
+      removal:true,format,chunkChars:1,
+    })).rejects.toThrow(/protected value/i);
+  },
+);

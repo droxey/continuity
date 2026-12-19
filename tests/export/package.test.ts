@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
 import type { ExtractedItem, SourceText } from '../../src/domain/types';
 import { buildContinuityPackage } from '../../src/export';
-import { assertCanonicalJson, assertMarkdownCoverage } from '../../src/export/package';
 import { scanPrivacy, type PrivacyPolicy } from '../../src/privacy';
 
 const bytesOf=async(pkg:{file:Blob})=>new Uint8Array(await pkg.file.arrayBuffer());
@@ -125,18 +124,6 @@ it('records the source export provider and ignores unknown values',async()=>{
 
 // Ported from the old branch spec (dirty tests of Dec 19, 2026), adapted to
 // main's Blob return shape via bytesOf and to the PD-001 catalog category.
-it('rejects unknown raw fields added to serialized package data',()=>{
-  const expected='{"manifest":{"schemaVersion":1},"items":[]}';
-  const injected='{"manifest":{"schemaVersion":1},"items":[],"rawField":"Case Vale"}';
-  expect(()=>assertCanonicalJson(injected,expected)).toThrow(/canonical package model/i);
-});
-it('rejects gaps in Markdown owner coverage',()=>{
-  const lines=[{text:'# Continuity',owner:{kind:'fixed'} as const}];
-  expect(()=>assertMarkdownCoverage('# Continuity\nraw payload',lines)).toThrow(/canonical package rendering/i);
-  expect(assertMarkdownCoverage('# Continuity\n    safe',[
-    lines[0],{text:'    safe',owner:{kind:'item',itemId:'I0001',start:0,end:4,field:'text'} as const},
-  ])).toHaveLength(2);
-});
 it.each(['json','markdown','zip'] as const)('allows only public omission count fields in %s output', async format => {
   const counts = {excludedReviewItems:2,unclassifiedPassages:3,opaqueContent:4,unselectedFiles:5};
   const opaqueFilename = 'Private scan of medical records.pdf';
