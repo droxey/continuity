@@ -66,22 +66,35 @@ export class Normalizer {
     const sourceIds:string[]=[]
     seen.set(id,{hash,sources:sourceIds})
     const mapping=new Map<string,NodeRecord>()
+    // Some export tools strip the children lists and keep only parent links.
+    // When any node omits children, derive every children set from the parent
+    // links instead; the tree they describe is the same.
+    let deriveChildren=false
     for(const [key,n] of Object.entries(value.mapping)) {
       if (++counts.nodes>caps.nodes) throw new Error('Mapping node limit exceeded.')
-      if(!object(n) || n.id!==key || !stringId(key) || !(n.parent===null || stringId(n.parent)) || !Array.isArray(n.children) || !n.children.every(stringId)) {
+      if(!object(n) || n.id!==key || !stringId(key) || !(n.parent===null || stringId(n.parent)) || (n.children!==undefined && (!Array.isArray(n.children) || !n.children.every(stringId)))) {
         problem('node-shape','A mapping node has an invalid identifier, parent or children.'); continue
       }
-      this.edges+=n.children.length+Number(n.parent!==null)
+      if(n.children===undefined) deriveChildren=true
+      const supplied=Array.isArray(n.children)?n.children:[]
+      this.edges+=supplied.length+Number(n.parent!==null)
       if(this.edges>caps.edges) throw new Error('Graph edge limit exceeded.')
-      const children=new Set<string>(n.children)
-      if(children.size!==n.children.length) problem('duplicate-child','A node lists the same child twice.')
+      const children=new Set<string>(supplied)
+      if(children.size!==supplied.length) problem('duplicate-child','A node lists the same child twice.')
       mapping.set(key,{raw:n,parent:n.parent,children,label:`N${counts.nodes}`})
+    }
+    if(deriveChildren) {
+      for(const rec of mapping.values()) rec.children.clear()
+      let derived=0
+      for(const [key,rec] of mapping) if(rec.parent!==null && mapping.has(rec.parent)) { mapping.get(rec.parent)!.children.add(key); derived++ }
+      this.edges+=derived
+      if(this.edges>caps.edges) throw new Error('Graph edge limit exceeded.')
     }
     const roots:string[]=[]
     for(const [key,n] of mapping) {
       if(n.parent===null) roots.push(key)
-      else if(!mapping.get(n.parent)?.children.has(key)) problem('parent-link','A parent is missing or lacks the reverse link.')
-      for(const child of n.children) if(mapping.get(child)?.parent!==key) problem('child-link','A child is missing or has an inconsistent parent.')
+      else if(!deriveChildren && !mapping.get(n.parent)?.children.has(key)) problem('parent-link','A parent is missing or lacks the reverse link.')
+      if(!deriveChildren) for(const child of n.children) if(mapping.get(child)?.parent!==key) problem('child-link','A child is missing or has an inconsistent parent.')
     }
     if(roots.length!==1) problem('root-count','Expected one conversation root.')
     // Resolve parent chains once, including disconnected cyclic components.
