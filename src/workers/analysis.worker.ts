@@ -15,7 +15,7 @@ self.addEventListener('message',event=>{
         // Send at most one message per whole percent so a large import does not flood the page.
         const percent=total?Math.floor(bytes*100/total):100
         if(percent!==shown) {shown=percent;self.postMessage({id,progress:percent,read:bytes,total})}
-      })
+      },update=>{self.postMessage({id,...update})})
       const reply={id,ok:true,data}
       if(packedBytes(reply)>limits.workerBytes) throw new Error('This response exceeds the transfer limit. Choose a smaller page.')
       self.postMessage(reply)

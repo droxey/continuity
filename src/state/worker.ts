@@ -2,10 +2,14 @@ interface Pending {
   resolve: (result: unknown) => void;
   reject: (reason: Error) => void;
   progress?: Progress;
+  stageProgress?: StageProgress;
 }
 
 /** Percent done, with bytes read and the total when the worker knows them. */
 export type Progress = (percent: number, size?: {read: number; total: number}) => void;
+
+/** One stage update from the worker, for example a count of finished import files. */
+export type StageProgress = (update: {stage: string; completed: number; total: number | null}) => void;
 
 export class AnalysisClient {
   private worker?: Worker;
@@ -16,9 +20,13 @@ export class AnalysisClient {
     if (this.worker) return this.worker;
     const worker = new Worker(new URL("../workers/analysis.worker.ts", import.meta.url), {type:"module"});
     worker.addEventListener("message", event => {
-      const {id, ok, error, data, progress, read, total} = event.data;
+      const {id, ok, error, data, progress, read, total, stage, completed} = event.data;
       const entry = this.pending.get(id);
       if (!entry) return;
+      if (typeof stage === "string" && Number.isSafeInteger(completed)) {
+        entry.stageProgress?.({stage, completed, total: typeof total === "number" ? total : null});
+        return;
+      }
       if (typeof progress === "number") {
         const size = Number.isSafeInteger(read) && Number.isSafeInteger(total) && total > 0 ? {read: Math.min(read, total), total} : undefined;
         entry.progress?.(Math.max(0, Math.min(100, progress)), size);
@@ -37,11 +45,11 @@ export class AnalysisClient {
     return worker;
   }
 
-  call<T>(op: string, fields: Record<string, unknown> = {}, progress?: Progress): Promise<T> {
+  call<T>(op: string, fields: Record<string, unknown> = {}, progress?: Progress, stageProgress?: StageProgress): Promise<T> {
     return new Promise((resolve, reject) => {
       const worker = this.start();
       const id = ++this.serial;
-      this.pending.set(id, {resolve: value => resolve(value as T), reject, progress});
+      this.pending.set(id, {resolve: value => resolve(value as T), reject, progress, stageProgress});
       try { worker.postMessage({...fields, op, id}); }
       catch { this.pending.delete(id); reject(new Error("Could not transfer that input to the local worker.")); }
     });

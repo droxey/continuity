@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { privacyFingerprint, projectPrivacy, scanPrivacy, type PrivacyPolicy } from '../../src/privacy';
+import { fold, LiteralIndex } from '../../src/privacy/literals';
 import type { SourceText } from '../../src/domain/types';
 
 const source = (id: string, text: string): SourceText => ({id,text,role:'user',branch:'active',conversation:'c',node:'n',part:1,parent:null,file:'File 1',time:null});
@@ -22,6 +23,18 @@ it('honors specific and category keep decisions across source and edited copies,
   expect(projectPrivacy(raw,{categories:{'PD-013':{action:'keep'}}},true).sources[0].text).toBe(raw[0].text);
   const off=projectPrivacy(raw,{},false); expect(off.projectText(raw[0].text)).toBe(raw[0].text);
 });
+it.each([
+  {action:'replace' as const,replacement:'Person Q'},
+  {action:'pseudonym' as const},
+])('applies a per-finding $action override to source and derived text', decision => {
+  const value='override@example.invalid';
+  const raw=[source('A',value)];
+  const finding=scanPrivacy(raw).find(f=>f.sourceId==='A' && f.value===value)!;
+  const view=projectPrivacy(raw,{overrides:{[finding.id]:decision}},true);
+  const expected=decision.action==='replace' ? decision.replacement : '[Alias 1]';
+  expect(view.sources[0].text).toBe(expected);
+  expect(view.projectText(`Title: ${value}`)).toBe(`Title: ${expected}`);
+});
 it('uses stronger protection for a kept local finding and a removed manual span on the same range', () => {
   const email='overlap@example.invalid';
   const raw=[source('A',email)];
@@ -33,6 +46,95 @@ it('uses stronger protection for a kept local finding and a removed manual span 
   const view=projectPrivacy(raw,policy,true);
   expect(view.sources[0].text).toBe('[removed]');
   expect(view.projectText(`Copy: ${email}`)).toBe('Copy: [removed]');
+});
+
+it('rejects a manual UTF-16 span that splits a surrogate pair',()=>{
+  const text='Always use 😀.';
+  const start='Always use '.length;
+  const policy:PrivacyPolicy={spans:[{
+    sourceId:'S1',start,end:start+1,expected:text.slice(start,start+1),category:'PD-001',decision:remove,
+  }]};
+  expect(()=>projectPrivacy([source('S1',text)],policy,true)).toThrow(/Unicode character boundaries/i);
+});
+
+it('settles four chained replacements in both the source and selected range',()=>{
+  const raw=[source('S1','Alpha')];
+  const terms=[
+    ['Alpha','Bravo'],['Bravo','Charlie'],['Charlie','Delta'],['Delta','Echo'],
+  ].map(([value,replacement])=>({value,category:'PD-001',decision:{action:'replace' as const,replacement}}));
+  const view=projectPrivacy(raw,{terms},true);
+  expect(view.sources[0].text).toBe('Echo');
+  expect(view.projectRange(raw[0].text,0,raw[0].text.length,'S1')).toBe('Echo');
+});
+
+it('uses one shared bounded replacement budget for eight chained replacements',()=>{
+  const raw=[source('S1','Alpha')];
+  const chain=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India'];
+  const terms=chain.slice(0,-1).map((value,index)=>({value,category:'PD-001',decision:{action:'replace' as const,replacement:chain[index+1]}}));
+  const view=projectPrivacy(raw,{terms},true);
+  expect(view.sources[0].text).toBe('India');
+  expect(view.projectText(raw[0].text)).toBe('India');
+  expect(view.projectRange(raw[0].text,0,raw[0].text.length,'S1')).toBe('India');
+});
+
+it('removes 2,048 distinct 257-unit accent-heavy spans across bounded sources', () => {
+  const values=Array.from({length:2048},(_,index)=>String(index).padStart(5,'0')+'ắ'.repeat(252));
+  expect(new Set(values).size).toBe(2048);
+  expect(values.every(value=>value.length===257)).toBe(true);
+  const sources=[] as ReturnType<typeof source>[];
+  const spans:PrivacyPolicy['spans']=[];
+  for(let offset=0;offset<values.length;offset+=64) {
+    const group=values.slice(offset,offset+64);
+    const id=`accent-${offset}`;
+    const text=group.join('\n');
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(51*1024);
+    sources.push(source(id,text));
+    let cursor=0;
+    for(const value of group) {
+      spans.push({sourceId:id,start:cursor,end:cursor+value.length,expected:value,category:'PD-001',decision:remove});
+      cursor+=value.length+1;
+    }
+  }
+  const projected=projectPrivacy(sources,{spans},true);
+  expect(projected.sources).toHaveLength(32);
+  expect(projected.sources.map(row=>row.text)).toEqual(sources.map(row=>row.text.split('\n').map(()=> '[removed]').join('\n')));
+},15_000);
+
+it.each([
+  {action:'remove' as const,expected:'[removed]'},
+  {action:'replace' as const,replacement:'[masked]',expected:'[masked]'},
+  {action:'pseudonym' as const,expected:'[Alias 1]'},
+])('applies strongest duplicate span action $action over Keep',({action,replacement,expected})=>{
+  const value='DuplicateSensitiveName';
+  const sources=[source('keep-copy',value),source('protected-copy',value)];
+  const policy:PrivacyPolicy={spans:[
+    {sourceId:sources[0].id,start:0,end:value.length,expected:value,category:'PD-001',decision:{action:'keep'}},
+    {sourceId:sources[1].id,start:0,end:value.length,expected:value,category:'PD-001',decision:{action,replacement}},
+  ]};
+  expect(projectPrivacy(sources,policy,true).sources.map(row=>row.text)).toEqual([expected,expected]);
+});
+it('requires one replacement for the same span without exposing the text or either label',()=>{
+  const raw=[source('A','Juniper')];
+  const range={sourceId:'A',start:0,end:7};
+  const policy:PrivacyPolicy={spans:[
+    {...range,category:'PD-002',decision:{action:'replace',replacement:'Person Q'}},
+    {...range,category:'PD-022',decision:{action:'replace',replacement:'Account R'}},
+  ]};
+  expect(()=>projectPrivacy(raw,policy,true)).toThrowError(
+    /^Choose one replacement for the same text across all matching categories\.$/);
+  expect(projectPrivacy(raw,policy,false).sources[0].text).toBe('Juniper');
+});
+it('accepts matching replacement labels and lets removal override competing labels',()=>{
+  const raw=[source('A','Juniper')];
+  const range={sourceId:'A',start:0,end:7};
+  const replace=(category:string,replacement:string)=>({...range,category,decision:{action:'replace' as const,replacement}});
+  const alias=replace('PD-002','Account Q');
+  expect(projectPrivacy(raw,{spans:[alias,replace('PD-022',' Account Q ')]},true).sources[0].text).toBe('Account Q');
+  const policy:PrivacyPolicy={spans:[alias,replace('PD-022','Account R'),
+    {...range,category:'PD-028',decision:remove},{...range,category:'PD-097',decision:{action:'keep'}}]};
+  const view=projectPrivacy(raw,policy,true);
+  expect(view.sources[0].text).toBe('[removed]');
+  expect(view.projectText('Copy of Juniper')).toBe('Copy of [removed]');
 });
 it('uses stable stand-ins during each reviewed session and rescans replacement text', () => {
   const raw=[source('A','one@example.invalid and two@example.invalid plus One@example.invalid')];
@@ -74,4 +176,52 @@ it('remembers the original term choice across case-fold equivalent spellings and
   const p:PrivacyPolicy={categories:{'PD-001':{action:'keep'}},terms:[{value:'sample',category:'PD-001',decision:remove}]};
   const view=projectPrivacy(raw,p,true);
   expect(view.sources[0].text).toBe('[removed]');expect(view.projectText('A ſample and SAMPLE.')).toBe('A [removed] and [removed].');
+});
+it('removes uppercase Greek final-sigma values from source and derived text and rejects them in assertSafe',()=>{
+  const value='ΝΙΚΟΣ';
+  const raw=[source('A',value)];
+  const view=projectPrivacy(raw,{terms:[{value,category:'PD-001',decision:remove}]},true);
+  expect(view.findings).toHaveLength(1);
+  expect(view.findings[0]).toMatchObject({value,origin:'manual',start:0,end:value.length});
+  expect(view.findings[0].end-view.findings[0].start).toBe(value.length);
+  expect(view.sources[0].text).toBe('[removed]');
+  expect(view.projectText('Derived: ΝΙΚΟΣ')).toBe('Derived: [removed]');
+  expect(()=>view.assertSafe('Unsafe copy: ΝΙΚΟΣ')).toThrow(/protected value/i);
+});
+it('counts a manual span finding once and includes it in residual safety checks',()=>{
+  const text='Prefix ΝΙΚΟΣ suffix';
+  const start=text.indexOf('ΝΙΚΟΣ');
+  const raw=[source('A',text)];
+  const view=projectPrivacy(raw,{spans:[{sourceId:'A',start,end:start+5,category:'PD-001',decision:remove}]},true);
+  expect(view.findings).toHaveLength(1);
+  expect(view.findings[0]).toMatchObject({origin:'manual',value:'ΝΙΚΟΣ',start,end:start+5});
+  expect(view.sources[0].text).toBe('Prefix [removed] suffix');
+  expect(()=>view.assertSafe(text)).toThrow(/protected value/i);
+});
+it('matches canonical and decomposed combining-mark order with exact original UTF-16 offsets',()=>{
+  const pairs=[
+    ['a\u0301\u0323','prefix a\u0323\u0301 suffix'],
+    ['a\u0323\u0301','prefix a\u0301\u0323 suffix'],
+  ];
+  for(const [value,sourceText] of pairs) {
+    const start=sourceText.indexOf('a');
+    const key=fold(value);
+    expect([...new LiteralIndex([key]).matches(sourceText)]).toEqual([{key,start,end:start+3}]);
+    const view=projectPrivacy([source('A',sourceText)],{terms:[{value,category:'PD-001',decision:remove}]},true);
+    expect(view.sources[0].text).toBe('prefix [removed] suffix');
+    expect(()=>view.assertSafe(sourceText)).toThrow(/protected value/i);
+  }
+});
+
+it('keeps origin ranges aligned after an astral replacement label',()=>{
+  const text='Casey Vale went home today.';
+  const view=projectPrivacy([source('A',text)],{terms:[{value:'Casey Vale',category:'PD-001',decision:{action:'replace',replacement:'\u{1F600} Person'}}]},true);
+  const projected=view.sources[0].text;
+  expect(projected).toBe('\u{1F600} Person went home today.');
+  const ranges=view.sourceRanges.get('A')!;
+  expect(ranges.starts).toHaveLength(projected.length);
+  expect(ranges.ends).toHaveLength(projected.length);
+  // Excerpts cut by original range after the label must not shift by the surrogate pair.
+  expect(view.excerptFrom('A',text.indexOf('went'),text.length)).toBe('went home today.');
+  expect(view.excerptFrom('A',0,text.indexOf('went'))).toBe('\u{1F600} Person ');
 });

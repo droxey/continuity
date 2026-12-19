@@ -87,7 +87,7 @@ class BlockDigest {
 }
 
 /** Stream conversation records into a sink. */
-export async function streamExport(files: readonly File[], sink: RecordSink, caps:Limits = limits, progress?: (p:Progress)=>void, signal?:AbortSignal) {
+export async function streamExport(files: readonly File[], sink: RecordSink, caps:Limits = limits, progress?: (p:Progress)=>void, signal?:AbortSignal, onEntry?: (completed:number)=>void) {
   signal?.throwIfAborted()
   const entries=await openEntries(files,caps)
   const family=families.find(f=>entries.some(e=>familyOf(e.name)===f))
@@ -116,7 +116,7 @@ export async function streamExport(files: readonly File[], sink: RecordSink, cap
   const inventoryByName=new Map(inventory.map(f=>[f.name,f]))
   sink.inventory?.(inventory)
   const hashes:string[]=[], skipped={lines:0}, budget={values:0}
-  let bytes=0, conversations=0
+  let bytes=0, conversations=0, completed=0
   for (const entry of selected) {
     signal?.throwIfAborted()
     const blocks=new BlockDigest()
@@ -137,6 +137,7 @@ export async function streamExport(files: readonly File[], sink: RecordSink, cap
     inventoryByName.get(entry.name)!.records=index
     hashes.push(await blocks.finish())
     progress?.({bytes,total})
+    onEntry?.(++completed)
   }
   if (skipped.lines) issues.push({level:'warning',code:'unreadable-lines',detail:`${skipped.lines} lines were too large, nested too deeply or cut off and were excluded from inspection.`})
   return {files:inventory,issues,digest:await digest(JSON.stringify(hashes))}

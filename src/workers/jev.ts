@@ -8,7 +8,13 @@ const model='jev-1.14.0'
 const probability=(n:unknown):n is number=>typeof n==='number' && Number.isFinite(n) && n>=0 && n<=1
 const tokenCount=(n:unknown)=>n===null || (typeof n==='number' && Number.isSafeInteger(n) && n>=0)
 const choiceLabels=new Set<string>([...categories,'other'])
-export async function packet(review:Review,itemId:unknown,policyFingerprint:string,policy:PrivacyPolicy) {
+export type JevConsent={inputTokenBound:number,priceUsdPerMillion:string,priceVersion:string,model:string}
+export const validConsent=(value:unknown):value is JevConsent=>{
+  if(!object(value)||Object.keys(value).length!==4) return false
+  const consent=value as Record<string,unknown>
+  return Number.isSafeInteger(consent.inputTokenBound)&&(consent.inputTokenBound as number)>=1&&typeof consent.priceUsdPerMillion==='string'&&typeof consent.priceVersion==='string'&&consent.model===model
+}
+export async function packet(review:Review,itemId:unknown,policyFingerprint:string,policy:PrivacyPolicy,consent?:JevConsent) {
   const item=review.get(itemId)
   const text=review.projection.projectText(item.text)
   if(new TextEncoder().encode(text).length>8192) throw new Error('The selected passage exceeds the 8 KiB Jev limit. Shorten it in review.')
@@ -18,7 +24,7 @@ export async function packet(review:Review,itemId:unknown,policyFingerprint:stri
   const hasRetainedManual=review.projection.findings.some(f=>f.origin==='manual' && sourceIds.has(f.sourceId) && text.toLowerCase().includes(f.value.toLowerCase()))
   if(findings.length || hasRetainedManual) throw new Error('The passage still contains a detected privacy finding. Remove it before using Jev.')
   const role=['user','assistant','system','tool'].includes(item.role)?item.role:'unknown'
-  const body=JSON.stringify({model,policyFingerprint,purpose:'classify',candidate:{id:item.id,text,role}})
+  const body=JSON.stringify({model,policyFingerprint,purpose:'classify',...(consent?{consent}:{}),candidate:{id:item.id,text,role}})
   review.projection.assertSafe(body)
   return {body,fingerprint:await digest(body)}
 }

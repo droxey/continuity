@@ -1,6 +1,6 @@
 import { Zip, ZipDeflate } from 'fflate';
 import { categories, type ExtractedItem, type SourceText } from '../domain/types';
-import { catalog, privacyFingerprint, projectPrivacy, scanPrivacy, type PrivacyPolicy } from '../privacy';
+import { catalog, decisionFor, fold, LiteralIndex, privacyFingerprint, projectPrivacy, scanPrivacy, type PrivacyPolicy } from '../privacy';
 import { providerNames, type ProviderId } from '../core/providers/types';
 
 export interface PackageOptions {
@@ -116,7 +116,106 @@ interface Evidence {
   part:number | null;
 }
 
-function evidenceIndex(sources:readonly SourceText[], projectText:(text:string)=>string) {
+/**
+ * Streaming safety scan for one JSON member. String values are decoded and fed
+ * to a fresh check per value as chunks arrive, so a protected value split
+ * across chunks, or across an escape sequence, is still caught, while fixed
+ * schema keys stay exempt. Only the current chunk, one bounded literal token,
+ * and each check's overlap tail are retained; the member is never assembled.
+ * Malformed JSON fails closed.
+ */
+export function createJsonValueScanner(newCheck:() => (text:string) => void) {
+  type Frame = {kind:'{'|'['; phase:'keyOrEnd'|'key'|'colon'|'value'|'valueOrEnd'|'after'};
+  const stack:Frame[] = [];
+  let rootDone = false;
+  let inString = false, stringIsKey = false;
+  let check:((text:string) => void)|undefined;
+  let escape = false, unicode = 0, unicodeValue = 0;
+  let token = '';
+  const fail = ():never => { throw new Error('The finished file could not be verified. Export it again.'); };
+  const top = () => stack[stack.length-1];
+  const canValue = () => stack.length ? top().phase === 'value' || top().phase === 'valueOrEnd' : !rootDone;
+  const afterValue = () => { if (stack.length) top().phase = 'after'; else rootDone = true; };
+  const endToken = () => {
+    if (!token) return;
+    if (!/^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)$/.test(token)) fail();
+    token = ''; afterValue();
+  };
+  const escapes:Record<string,string> = {'"':'"','\\':'\\','/':'/','b':'\b','f':'\f','n':'\n','r':'\r','t':'\t'};
+  function write(text:string) {
+    const decoded:string[] = [];
+    const flush = () => { if (check && decoded.length) check(decoded.join('')); decoded.length = 0; };
+    let i = 0;
+    while (i < text.length) {
+      if (inString) {
+        if (unicode) {
+          const c = text[i++];
+          if (!/[0-9a-fA-F]/.test(c)) fail();
+          unicodeValue = unicodeValue * 16 + parseInt(c,16);
+          if (--unicode === 0 && !stringIsKey) decoded.push(String.fromCharCode(unicodeValue));
+          continue;
+        }
+        if (escape) {
+          escape = false;
+          const c = text[i++];
+          if (c === 'u') { unicode = 4; unicodeValue = 0; }
+          else if (Object.hasOwn(escapes,c)) { if (!stringIsKey) decoded.push(escapes[c]); }
+          else fail();
+          continue;
+        }
+        let j = i;
+        while (j < text.length) { const c = text.charCodeAt(j); if (c === 0x22 || c === 0x5c || c < 0x20) break; j++; }
+        if (j > i) { if (!stringIsKey) decoded.push(text.slice(i,j)); i = j; continue; }
+        const c = text[i++];
+        if (c === '"') {
+          flush(); inString = false; check = undefined;
+          if (stringIsKey) top().phase = 'colon'; else afterValue();
+        } else if (c === '\\') escape = true;
+        else fail();
+        continue;
+      }
+      const c = text[i];
+      if (token && !/[-+0-9.eEtruefalsn]/.test(c)) { endToken(); continue; }
+      i++;
+      if (c === ' ' || c === '\n' || c === '\r' || c === '\t') continue;
+      if (token || /[-0-9tfn]/.test(c)) {
+        if (!token && !canValue()) fail();
+        token += c;
+        if (token.length > 128) fail();
+        continue;
+      }
+      if (c === '"') {
+        stringIsKey = top()?.kind === '{' && (top().phase === 'keyOrEnd' || top().phase === 'key');
+        if (!stringIsKey && !canValue()) fail();
+        inString = true;
+        check = stringIsKey ? undefined : newCheck();
+      } else if (c === '{' || c === '[') {
+        if (!canValue()) fail();
+        stack.push({kind:c, phase:c === '{' ? 'keyOrEnd' : 'valueOrEnd'});
+      } else if (c === '}' || c === ']') {
+        const frame = top();
+        if (!frame || frame.kind !== (c === '}' ? '{' : '[') ||
+            !(frame.phase === 'after' || frame.phase === (c === '}' ? 'keyOrEnd' : 'valueOrEnd'))) fail();
+        stack.pop(); afterValue();
+      } else if (c === ':') {
+        if (top()?.phase !== 'colon') fail();
+        top().phase = 'value';
+      } else if (c === ',') {
+        if (top()?.phase !== 'after') fail();
+        top().phase = top().kind === '{' ? 'key' : 'value';
+      } else fail();
+    }
+    flush();
+  }
+  function end() {
+    if (inString) fail();
+    endToken();
+    if (stack.length || !rootDone) fail();
+  }
+  return {write,end};
+}
+
+function evidenceIndex(sources:readonly SourceText[], projectText:(text:string)=>string, projectRange?:(text:string,start:number,end:number)=>string, originals?:ReadonlyMap<string,SourceText>, excerptFrom?:(sourceId:string,start:number,end:number)=>string|undefined, spansProjected=false) {
   const records=new Map<string,SourceText>();
   for (const source of sources) {
     if (records.has(source.id)) throw new Error('Two sources share one internal reference. Validate this file again.');
@@ -124,6 +223,7 @@ function evidenceIndex(sources:readonly SourceText[], projectText:(text:string)=
   }
   const ids=new Map<string,string>();
   const evidence:Evidence[]=[];
+  const ranges:{sourceId:string;start:number;end:number}[]=[];
   const conversation=packageIds('C'), node=packageIds('N'), file=packageIds('F');
 
   function cite(item:ExtractedItem, references:readonly string[]) {
@@ -139,15 +239,25 @@ function evidenceIndex(sources:readonly SourceText[], projectText:(text:string)=
         spans=[{sourceId,start:0,end:source.text.length}];
       }
       for (const {start,end} of spans) {
-        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start<0 || end<=start || end>source.text.length)
+        // A caller that supplies its own projection extracted its items from
+        // that projection, so their ranges are projected ranges. Otherwise the
+        // ranges are recorded against the original source, which can be longer
+        // or shorter than its projection, so validate against the original.
+        const limit=spansProjected ? source.text.length : (originals?.get(sourceId)?.text.length ?? source.text.length);
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start<0 || end<=start || end>limit)
           throw new Error('The selected excerpt has a stale source range. Extract it again before export.');
         const key=JSON.stringify([sourceId,start,end]);
         let id=ids.get(key);
         if (!id) {
           id='S'+String(ids.size+1).padStart(4,'0');
           ids.set(key,id);
+          ranges.push({sourceId,start,end});
+          // An original range can run past the end of its shorter projection.
+          // Cut those excerpts from the projection by original range, so
+          // boundary-crossing matches stay removed.
+          const byOrigin = end>source.text.length ? excerptFrom?.(sourceId,start,end) : undefined;
           evidence.push({
-            id, text:projectText(source.text.slice(start,end)), time:source.time, role:roleOf(source.role), branch:branchOf(source.branch),
+            id, text:byOrigin ?? (projectRange ? projectRange(source.text,start,end) : projectText(source.text.slice(start,end))), time:source.time, role:roleOf(source.role), branch:branchOf(source.branch),
             file:file(source.file), conversation:conversation(source.conversation),
             node:node(JSON.stringify([source.conversation,source.node])),
             part:Number.isSafeInteger(source.part) && source.part>=0 ? source.part : null,
@@ -158,7 +268,7 @@ function evidenceIndex(sources:readonly SourceText[], projectText:(text:string)=
     }
     return [...result];
   }
-  return {evidence,cite};
+  return {evidence,cite,ranges};
 }
 
 export async function buildContinuityPackage(options:PackageOptions) {
@@ -168,7 +278,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
   const selected = items.filter(item=>item.included);
   const selectedIds=new Map(selected.map((item,index)=>[item.id,'I'+String(index+1).padStart(4,'0')]));
   if(selectedIds.size!==selected.length && selected.some(item=>item.relationship)) throw new Error('Related items have ambiguous identifiers.');
-  const {evidence,cite} = evidenceIndex(projection.sources,projection.projectText);
+  const {evidence,cite,ranges} = evidenceIndex(projection.sources,projection.projectText,projection.projectRange,new Map(sources.map(source=>[source.id,source] as const)),projection.excerptFrom,options.projection!==undefined);
   const outputItems = selected.map((item,index)=>{
     if (!item.sourceIds.length || !categories.includes(item.category))
       throw new Error('Each selected item needs a known category and a source.');
@@ -189,10 +299,60 @@ export async function buildContinuityPackage(options:PackageOptions) {
     };
   });
   const evidenceById=new Map(evidence.map(source=>[source.id,source]));
+  // Safety is checked on the dynamic values, not on the serialized file. A
+  // private value that happens to equal a fixed schema key (for example a term
+  // whose text is "schemaVersion") must still be removed from user data, while
+  // the fixed key itself stays. Scanning the whole file cannot tell those
+  // apart, so every rendered user value is checked before it is written.
+  if (removal) {
+    for (const item of outputItems) projection.assertSafe(item.text);
+    for (const source of evidence) projection.assertSafe(source.text);
+  }
   const inputCount=options.excludedCount;
   const counts=options.omissions;
   if(counts && Object.values(counts).some(n=>!Number.isSafeInteger(n)||n<0)) throw new Error('Invalid omission counts.');
-  const residuals=scanPrivacy([...outputItems,...evidence],{terms:policy.terms});
+  // Count retained matches the way a reader meets them: once per cited source
+  // occurrence, however many items cite it or formats render it, plus matches in
+  // edited item text that no cited range owns. With removal on, only findings a
+  // review explicitly kept remain; with removal off, every selected finding is
+  // retained and reported as such.
+  const countsFor=(keptOnly:boolean)=>{
+    let total=0;
+    for (const finding of projection.findings) {
+      if (keptOnly && decisionFor(finding,policy).action!=='keep') continue;
+      if (ranges.some(range=>range.sourceId===finding.sourceId && finding.start>=range.start && finding.end<=range.end)) total++;
+    }
+    const sourceById=new Map(sources.map(source=>[source.id,source] as const));
+    for (const item of selected) {
+      const cited=[...new Set([...item.sourceIds,...(item.evidenceIds ?? [])])].flatMap(sourceId=>{
+        const source=sourceById.get(sourceId);
+        if (!source) return [];
+        const spans=item.spans?.filter(span=>span.sourceId===sourceId) ?? [];
+        return spans.length ? spans.map(span=>source.text.slice(span.start,span.end)) : [source.text];
+      });
+      if (cited.some(text=>text===item.text) || cited.join('')===item.text) continue;
+      // Count occurrences of each distinct reviewed value in the unaligned text.
+      // A plain rescan would miss manual spans, whose policy entries name the
+      // original source, not this edited field.
+      const values=new Map<string,boolean>();
+      for (const finding of projection.findings) {
+        const key=fold(finding.value);
+        if (!values.has(key)) values.set(key, decisionFor(finding,policy).action==='keep');
+      }
+      for (const finding of scanPrivacy([{id:item.id,text:item.text}],policy)) {
+        const key=fold(finding.value);
+        if (!values.has(key)) values.set(key, decisionFor(finding,policy).action==='keep');
+      }
+      const index=new LiteralIndex([...values.keys()]);
+      for (const match of index.matches(item.text)) {
+        const keep=values.get(match.key)!;
+        if (!keptOnly || keep) total++;
+      }
+    }
+    return total;
+  };
+  const retainedTotal=countsFor(false);
+  const remainingTotal=removal ? countsFor(true) : retainedTotal;
   const localPatternCategories=catalog.filter(row=>row.support==='local patterns').length;
   const manifest={
     schemaVersion:1, removal, sourceProvider:options.provider && Object.hasOwn(providerNames,options.provider) ? options.provider : null, policyFingerprint:await privacyFingerprint(policy,removal), scope,
@@ -200,8 +360,9 @@ export async function buildContinuityPackage(options:PackageOptions) {
     itemCount:outputItems.length, sourceCount:evidence.length,
     excludedCount:typeof inputCount==='number' && Number.isSafeInteger(inputCount) && inputCount>=0 ? inputCount : null,
     excludedCountMeaning:'Legacy caller-reported count, not a total of all omitted content. See omissions for separate units.',
-    omissions:counts ? {...counts} : null,
-    remainingFindings:residuals.length,
+    omissions:counts ? {excludedReviewItems:counts.excludedReviewItems,unclassifiedPassages:counts.unclassifiedPassages,opaqueContent:counts.opaqueContent,unselectedFiles:counts.unselectedFiles} : null,
+    remainingFindings:remainingTotal,
+    retainedFindings:removal ? 0 : retainedTotal,
     instructionReuse:outputItems.filter(i=>i.category==='instructions').map(i=>({id:i.id,approvedForReuse:i.approvedForReuse})),
   };
   const manifestJson=JSON.stringify(manifest,null,2)+'\n';
@@ -235,7 +396,8 @@ export async function buildContinuityPackage(options:PackageOptions) {
       'Included items: '+manifest.itemCount+'. Source records: '+manifest.sourceCount+'.',
       ...(counts ? ['Excluded review items: '+counts.excludedReviewItems+'. Unclassified passages: '+counts.unclassifiedPassages+'.',
         'Opaque content entries: '+counts.opaqueContent+'. Unselected files: '+counts.unselectedFiles+'.'] : ['Omission counts: unreported.']),
-      'Remaining pattern or custom-term matches: '+manifest.remainingFindings+'.','');
+      'Remaining pattern or custom-term matches: '+manifest.remainingFindings+'.',
+      ...(removal ? [] : ['Matches retained because personal-data removal is off: '+manifest.retainedFindings+'.']),'');
     for (const [heading,section] of sections) {
       line('## '+heading,'');
       if (!section.length) line('None.','');
@@ -253,17 +415,26 @@ export async function buildContinuityPackage(options:PackageOptions) {
       quoteText(s.text),'');
   }
 
-  // Every member is scanned as written, with each chunk checked against the end of the one before.
-  // If an approved private term occurs in our fixed format itself, fail closed and explain it.
+  // Dynamic values were checked above before writing; each member is also
+  // scanned as it streams out, below, so generated labels are covered too.
   const file=new FileParts();
   const chunkChars=options.chunkChars ?? defaultChunkChars;
   let excerpt:Excerpt|undefined;
   const member=(name:string,write:(out:TextOut)=>void,emit:(bytes:Uint8Array,final:boolean)=>void)=>{
     const wanted=options.excerpt?.member===name ? options.excerpt : undefined;
-    const out=new TextOut(chunkChars,projection.safetyCheck(),emit,wanted);
+    // Generated labels (citation and item references) are dynamic values too:
+    // a protected value equal to one of them must fail the export. JSON members
+    // are scanned by decoded string value as chunks stream out, so fixed schema
+    // keys stay exempt; Markdown members are scanned whole-text incrementally,
+    // since their fixed lines are package-owned prose. Neither path retains
+    // the member: each check keeps only an overlap tail.
+    const json = removal && name.endsWith('.json')
+      ? createJsonValueScanner(() => projection.safetyCheck()) : undefined;
+    const out = new TextOut(chunkChars, json ? json.write : projection.safetyCheck(), emit, wanted);
     write(out);
-    const shown=out.end();
-    if (shown) excerpt=shown;
+    const shown = out.end();
+    if (shown) excerpt = shown;
+    json?.end();
   };
   const writers={'continuity.json':writeJson,'continuity.md':writeMarkdown,'manifest.json':(out:TextOut)=>out.write(manifestJson)};
   if (format==='json' || format==='markdown') {

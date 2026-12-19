@@ -5,9 +5,9 @@ import {type ImportBundle,type SourceText} from '../domain/types'
 import {buildContinuityPackage} from '../export'
 import {decisionFor,privacyFingerprint,projectPrivacy,scanPrivacy,type PrivacyPolicy} from '../privacy'
 import {Review} from './review'
-import {packet,validateReceipt} from './jev'
+import {packet,validateReceipt,validConsent,type JevConsent} from './jev'
 import {integer,page,textSlice} from './transfer'
-export {page} from './transfer'
+export {page,transferChunks} from './transfer'
 
 type Fields=Record<string,unknown>
 type Projection=ReturnType<typeof projectPrivacy>
@@ -30,6 +30,16 @@ function validatedProjection(bundle:ImportBundle,policy:PrivacyPolicy,removal:bo
   return view
 }
 function sourceRow(source:SourceText,offset:unknown) {return {...source,...textSlice(source.text,offset)}}
+/** Small synchronous identity hash. It binds a decision to source text without copying that text into the key. */
+function hashText(text:string) {
+  let h1=0xdeadbeef,h2=0x41c6ce57
+  for(let i=0;i<text.length;i++) {const ch=text.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909)
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909)
+  return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0')
+}
+export interface StageUpdate { stage:string; completed:number; total:number|null }
+export interface CapturedDecision { key:string; included:boolean; reviewed:boolean; approvedForReuse:boolean; text?:string; category?:string; edited?:boolean; relationship?:{kind:'superseded by'|'contradicts';targetId:string} }
 
 export class AnalysisSession {
   private synthetic=false
@@ -38,15 +48,92 @@ export class AnalysisSession {
   private review?:Review
   private drafts?:{key:string;projection:Projection}
   private receipts=new Map<string,ReturnType<typeof validateReceipt>>()
+  /** Review decisions captured when a confirmation is replaced, restored by key on the next extract. */
+  pendingDecisions?:CapturedDecision[]
+  private pendingReceipts?:{key:string;receipt:ReturnType<typeof validateReceipt>}[]
+  /** Identity key for one item: a hash of each original source it came from and of the original text behind each of its spans. */
+  private decisionKey(item:{spans?:{sourceId:string;start:number;end:number}[];sourceIds:string[];text:string},cache=new Map<string,string>()) {
+    const review=this.review
+    if(!review || !this.bundle) return undefined
+    const fullHash=(source:SourceText)=>{let v=cache.get(source.id);if(v===undefined){v=hashText(source.text);cache.set(source.id,v)}return v}
+    const parts:unknown[]=[]
+    for(const span of item.spans??[]) {
+      const raw=this.bundle.sources.find(s=>s.id===span.sourceId), ranges=review.projection.sourceRanges.get(span.sourceId)
+      if(!raw || !ranges || span.start<0 || span.end>ranges.starts.length || span.end<=span.start) return undefined
+      let start=Infinity,end=-Infinity
+      for(let i=span.start;i<span.end;i++) {start=Math.min(start,ranges.starts[i]);end=Math.max(end,ranges.ends[i])}
+      if(!Number.isFinite(start)) return undefined
+      parts.push([span.sourceId,fullHash(raw),hashText(raw.text.slice(start,end))])
+    }
+    if(!parts.length) parts.push(['text',item.sourceIds.join(','),hashText(item.text)])
+    return hashText(JSON.stringify(parts))
+  }
+  captureDecisions():CapturedDecision[] {
+    if(!this.review) return []
+    const cache=new Map<string,string>()
+    const decisions:CapturedDecision[]=[]
+    for(const item of this.review.items) {
+      const key=this.decisionKey(item,cache)
+      if(!key) continue
+      decisions.push({key,included:item.included,reviewed:item.reviewed===true,approvedForReuse:item.approvedForReuse,
+        ...(item.edited?{text:item.text,category:item.category,edited:true}:{}),
+        ...(item.relationship?{relationship:item.relationship}:{})})
+    }
+    return decisions
+  }
+  private captureReceipts() {
+    const cache=new Map<string,string>(), kept:{key:string;receipt:ReturnType<typeof validateReceipt>}[]=[]
+    for(const [itemId,receipt] of this.receipts) {
+      const item=this.review?.items.find(i=>i.id===itemId)??this.review?.unclassified.find(i=>i.id===itemId)
+      const key=item?this.decisionKey(item,cache):undefined
+      if(key) kept.push({key,receipt})
+    }
+    this.pendingReceipts=kept
+  }
+  restoreDecisions() {
+    const pending=this.pendingDecisions
+    this.pendingDecisions=undefined
+    const review=this.review
+    if(!pending || !review) return
+    const cache=new Map<string,string>()
+    const byKey=new Map<string,CapturedDecision>(), ambiguous=new Set<string>()
+    for(const d of pending) {if(byKey.has(d.key)) ambiguous.add(d.key); else byKey.set(d.key,d)}
+    review.items=review.items.map(item=>{
+      const key=this.decisionKey(item,cache), decision=key?byKey.get(key):undefined
+      if(!decision || ambiguous.has(decision.key)) return item
+      const restored={...item,included:decision.included,reviewed:decision.reviewed,approvedForReuse:decision.approvedForReuse}
+      if(decision.edited && decision.text!==undefined) {restored.text=decision.text;restored.edited=true;restored.method='user edit';if(decision.category) restored.category=decision.category as typeof item.category}
+      const relationship=decision.relationship
+      if(relationship && review.items.some(other=>other.id===relationship.targetId)) restored.relationship=relationship
+      if(!restored.included || restored.category!=='instructions') restored.approvedForReuse=false
+      return restored
+    })
+  }
+  private async restoreReceipts() {
+    const pending=this.pendingReceipts
+    this.pendingReceipts=undefined
+    if(!pending?.length || !this.review || !this.confirmed) return
+    const cache=new Map<string,string>()
+    for(const {key,receipt} of pending) {
+      const item=[...this.review.items,...this.review.unclassified].find(candidate=>this.decisionKey(candidate,cache)===key)
+      if(!item) continue
+      try {
+        const preview=await packet(this.review,item.id,this.confirmed.fingerprint,this.confirmed.policy)
+        if(preview.fingerprint===receipt.packetFingerprint) this.receipts.set(item.id,receipt)
+      } catch { /* The restored packet no longer matches the receipt, so the receipt stays dropped. */ }
+    }
+  }
   private prepared=new Map<string,string>()
+  private preparedConsent=new Map<string,JevConsent>()
   /** Preview replies per format, page and offset, and the newest built file. Any review change drops them. */
   private previews=new Map<string,unknown>()
   private built?:{format:string;result:Built}
   private revision=0
   private dropPackages() {this.previews.clear();this.built=undefined;this.revision++}
   private invalidate() {
+    if(this.review) {this.pendingDecisions=this.captureDecisions();this.captureReceipts()}
     this.review=undefined;this.confirmed=undefined;this.drafts=undefined
-    this.receipts.clear();this.prepared.clear();this.dropPackages()
+    this.receipts.clear();this.prepared.clear();this.preparedConsent.clear();this.dropPackages()
   }
   private getBundle() {
     if(!this.bundle) throw new Error('Choose an export before continuing.')
@@ -68,20 +155,21 @@ export class AnalysisSession {
     if(this.drafts?.key!==key) this.drafts={key,projection:validatedProjection(bundle,policy,removal)}
     return this.drafts.projection
   }
-  async run(op:string,fields:Fields={},progress?:(p:Progress)=>void):Promise<unknown> {
+  async run(op:string,fields:Fields={},progress?:(p:Progress)=>void,stageProgress?:(u:StageUpdate)=>void):Promise<unknown> {
     if(op==='sample' || op==='import') {
-      this.invalidate();this.bundle=undefined
+      this.invalidate();this.bundle=undefined;this.pendingDecisions=undefined;this.pendingReceipts=undefined
       const files=op==='sample'?[sampleFile()]:fields.files
       if(!Array.isArray(files) || files.some(f=>!(f instanceof Blob) || typeof (f as File).name!=='string')) throw new Error('Choose valid export files.')
       const normalizer=new Normalizer()
-      const result=await streamExport(files as File[],normalizer,undefined,progress)
+      const result=await streamExport(files as File[],normalizer,undefined,progress,undefined,
+        completed=>stageProgress?.({stage:'import',completed,total:null}))
       this.bundle=normalizer.finish(result)
       this.synthetic=op==='sample'
       return {ready:true}
     }
     if(op==='invalidate' || op==='reset') {
       this.invalidate()
-      if(op==='reset') this.bundle=undefined
+      if(op==='reset') {this.bundle=undefined;this.pendingDecisions=undefined;this.pendingReceipts=undefined}
       return {ready:true}
     }
     const bundle=this.getBundle(), report=bundle.report
@@ -118,7 +206,9 @@ export class AnalysisSession {
     }
     const confirmed=this.getConfirmed()
     if(op==='extract') {
-      this.receipts.clear();this.prepared.clear();this.dropPackages();this.review=new Review(confirmed.projection)
+      this.receipts.clear();this.prepared.clear();this.preparedConsent.clear();this.dropPackages();this.review=new Review(confirmed.projection)
+      this.restoreDecisions()
+      await this.restoreReceipts()
       return {total:this.review.items.length,unclassified:this.review.unclassifiedTotal}
     }
     const review=this.getReview()
@@ -129,24 +219,28 @@ export class AnalysisSession {
       return page([...new Set([...item.sourceIds,...(item.evidenceIds??[])])],fields.offset)
     }
     if(op==='edit'||op==='merge'||op==='classifyUnit') {
+      if(op==='edit' && object(fields.patch) && (fields.patch as Fields).approvedForReuse!==undefined && Object.keys(fields.patch as Fields).length>1)
+        throw new Error('Approve an instruction for reuse in a separate action, after its other edits are saved.')
       const result=op==='merge'?review.merge(fields.itemIds):op==='edit'?review.edit(fields.itemId,fields.patch):review.classify(fields.itemId,fields.category)
-      this.prepared.clear();this.receipts.clear();this.dropPackages()
+      this.prepared.clear();this.preparedConsent.clear();this.receipts.clear();this.dropPackages()
       return result
     }
     if(op==='packet') {
       if(!this.synthetic && (!confirmed.removal || fields.permittedDeidentified!==true)) {
         throw new Error('Enable personal-data removal and confirm permission to send this de-identified passage to Jev.')
       }
-      const preview=await packet(review,fields.itemId,confirmed.fingerprint,confirmed.policy)
+      const consent=fields.consent===undefined?undefined:(validConsent(fields.consent)?fields.consent:(()=>{throw new Error('The Jev approval is stale. Review the current cap and price before retrying.')})())
+      const preview=await packet(review,fields.itemId,confirmed.fingerprint,confirmed.policy,consent)
       this.prepared.set(String(fields.itemId),preview.fingerprint)
+      if(consent) this.preparedConsent.set(String(fields.itemId),consent); else this.preparedConsent.delete(String(fields.itemId))
       return preview
     }
     if(op==='applyJev') {
       const item=review.get(fields.itemId)
-      const expected=await packet(review,item.id,confirmed.fingerprint,confirmed.policy)
+      const expected=await packet(review,item.id,confirmed.fingerprint,confirmed.policy,this.preparedConsent.get(item.id))
       if(this.prepared.get(item.id)!==expected.fingerprint || fields.fingerprint!==expected.fingerprint) throw new Error('The packet has changed. Preview it again.')
       const receipt=validateReceipt(fields.answer,expected.fingerprint)
-      this.prepared.delete(item.id)
+      this.prepared.delete(item.id);this.preparedConsent.delete(item.id)
       this.receipts.set(item.id,receipt)
       return {receipt,requiresHumanReview:true}
     }
