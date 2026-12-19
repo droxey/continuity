@@ -203,3 +203,10 @@ test('accepts shards across ZIPs but rejects multiple unsharded datasets', async
   expect((await readExport([first,second])).records).toHaveLength(2)
   await expect(readExport([zip('a.zip','conversations.json','a'),zip('b.zip','conversations.json','b')])).rejects.toThrow(/one dataset/i)
 })
+test('accepts the deep metadata nesting found in real exports, still bounds beyond it', async () => {
+  const nest = (levels: number): unknown => levels === 0 ? 'x' : { nested: nest(levels - 1) }
+  const deep = {...record(), mapping: {root: {...record().mapping.root, message: null}, leaf: {...record().mapping.leaf, message: {...record().mapping.leaf.message, metadata: {refs: nest(40)}}}}}
+  await expect(readExport([jsonFile('conversations.json', [deep])])).resolves.toBeDefined()
+  const tooDeep = {...record(), mapping: {root: {...record().mapping.root, message: null}, leaf: {...record().mapping.leaf, message: {...record().mapping.leaf.message, metadata: {refs: nest(80)}}}}}
+  await expect(readExport([jsonFile('conversations.json', [tooDeep])])).rejects.toThrow(/depth/i)
+})

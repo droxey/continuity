@@ -212,7 +212,7 @@ test('oversized or truncated JSONL lines are skipped with a warning, not fatal',
 test('skips oversized and deeply nested JSONL lines and keeps the following session messages', async () => {
   const valid = jsonl(claudeCodeLines())
   const oversized = JSON.stringify({ text: 'x'.repeat(32768) })
-  const deep = `${'['.repeat(40)}0${']'.repeat(40)}`
+  const deep = `${'['.repeat(80)}0${']'.repeat(80)}`
   const intake = await readExport([file('s.jsonl', `${oversized}\n${deep}\n{oops\n${valid}`)], { ...limits, recordBytes: 16384 })
   expect(intake.issues.find(i => i.code === 'unreadable-lines')?.detail).toMatch(/3 lines/)
   const bundle = await normalize(intake)

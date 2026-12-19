@@ -7,7 +7,7 @@ export type Category = typeof categories[number]
 export const limits = Object.freeze({
   inputBytes: 64 * 1024 ** 3, jsonBytes: 4 * 1024 ** 3, recordBytes: 128 * 1024 ** 2,
   entries: 200000, directoryBytes: 64 * 1024 ** 2, conversations: 100000,
-  nodes: 5000000, edges: 10000000, values: 2000000, depth: 32, parts: 5000000,
+  nodes: 5000000, edges: 10000000, values: 2000000, depth: 64, parts: 5000000,
   textUnits: 600000000, stringBytes: 4 * 1024 ** 2, workerBytes: 128 * 1024, pageSize: 50,
 })
 export type Limits = Readonly<Record<keyof typeof limits, number>>
