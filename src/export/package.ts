@@ -23,7 +23,9 @@ export interface PackageOptions {
 }
 type Projection = ReturnType<typeof projectPrivacy>;
 
-const defaultChunkChars = 4 * 1024 ** 2;
+// 32 Ki UTF-16 units stay under V8's 128 KiB large-object limit, so each
+// chunk string and its bytes die young instead of piling up in old space.
+const defaultChunkChars = 32 * 1024;
 type Excerpt = {text:string;offset:number;total:number};
 
 /** Buffers text, scans each chunk, then encodes it, so no file ever exists as one string. */
@@ -42,6 +44,17 @@ class TextOut {
   private flush(final:boolean) {
     const text=this.pending.join('');
     this.pending=[]; this.chars=0;
+    // One long write (a big record or manifest) is cut into chunks too, never inside a surrogate pair.
+    let start=0;
+    do {
+      let end=Math.min(text.length,start+this.size);
+      const last=text.charCodeAt(end-1);
+      if (end<text.length && last>=0xd800 && last<=0xdbff) end+=end-1>start ? -1 : 1;
+      this.piece(text.slice(start,end),final && end===text.length);
+      start=end;
+    } while (start<text.length);
+  }
+  private piece(text:string,final:boolean) {
     this.check(text);
     if (this.wanted) {
       const from=Math.max(this.wanted.offset,this.total), to=Math.min(this.wanted.offset+this.wanted.length,this.total+text.length);
