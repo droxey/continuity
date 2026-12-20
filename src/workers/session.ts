@@ -58,12 +58,9 @@ export class AnalysisSession {
     const fullHash=(source:SourceText)=>{let v=cache.get(source.id);if(v===undefined){v=hashText(source.text);cache.set(source.id,v)}return v}
     const parts:unknown[]=[]
     for(const span of item.spans??[]) {
-      const raw=this.bundle.sources.find(s=>s.id===span.sourceId), ranges=review.projection.sourceRanges.get(span.sourceId)
-      if(!raw || !ranges || span.start<0 || span.end>ranges.starts.length || span.end<=span.start) return undefined
-      let start=Infinity,end=-Infinity
-      for(let i=span.start;i<span.end;i++) {start=Math.min(start,ranges.starts[i]);end=Math.max(end,ranges.ends[i])}
-      if(!Number.isFinite(start)) return undefined
-      parts.push([span.sourceId,fullHash(raw),hashText(raw.text.slice(start,end))])
+      const raw=this.bundle.sources.find(s=>s.id===span.sourceId), origin=review.projection.originRange(span.sourceId,span.start,span.end)
+      if(!raw || !origin) return undefined
+      parts.push([span.sourceId,fullHash(raw),hashText(raw.text.slice(origin.start,origin.end))])
     }
     if(!parts.length) parts.push(['text',item.sourceIds.join(','),hashText(item.text)])
     return hashText(JSON.stringify(parts))

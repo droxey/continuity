@@ -225,3 +225,28 @@ it('keeps origin ranges aligned after an astral replacement label',()=>{
   expect(view.excerptFrom('A',text.indexOf('went'),text.length)).toBe('went home today.');
   expect(view.excerptFrom('A',0,text.indexOf('went'))).toBe('\u{1F600} Person ');
 });
+it('keeps origin arrays only for changed sources and maps unchanged sources to themselves',()=>{
+  const changed='Ask Casey Vale today.', plain='The lantern glows at dusk.';
+  const policy:PrivacyPolicy={terms:[{value:'Casey Vale',category:'PD-001',decision:remove}]};
+  const view=projectPrivacy([source('A',changed),source('B',plain)],policy,true);
+  expect(view.sources.map(s=>s.text)).toEqual(['Ask [removed] today.',plain]);
+  expect([...view.sourceRanges.keys()]).toEqual(['A']);
+  // An unchanged source maps a projected range to the same original range.
+  expect(view.originRange('B',4,11)).toEqual({start:4,end:11});
+  expect(view.excerptFrom('B',4,11)).toBe('lantern');
+  expect(view.excerptFrom('B',21,99)).toBe('dusk.');
+  expect(view.excerptFrom('B',plain.length,plain.length+5)).toBe('');
+  // A marker maps back to the whole value it replaced.
+  const marker=view.sources[0].text.indexOf('[removed]');
+  expect(view.originRange('A',marker,marker+'[removed]'.length)).toEqual({start:4,end:14});
+  expect(view.originRange('A',0,3)).toEqual({start:0,end:3});
+  // Unknown sources and ranges outside the projection have no origin.
+  for(const [id,start,end] of [['C',0,1],['B',-1,2],['B',3,3],['B',0,plain.length+1],['A',0,view.sources[0].text.length+1]] as const)
+    expect(view.originRange(id,start,end)).toBeUndefined();
+  expect(view.excerptFrom('C',0,1)).toBeUndefined();
+  // Without removal nothing changes, so no source needs origin arrays.
+  const off=projectPrivacy([source('A',changed),source('B',plain)],policy,false);
+  expect(off.sourceRanges.size).toBe(0);
+  expect(off.originRange('A',4,14)).toEqual({start:4,end:14});
+  expect(off.fork().originRange('B',0,3)).toEqual({start:0,end:3});
+});

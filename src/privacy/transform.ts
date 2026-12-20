@@ -84,11 +84,12 @@ export function projectPrivacy(sources: readonly SourceText[], policy: PrivacyPo
   const shared = {rules,index,spanRules};
   const aliases = new Map<string,string>();
   const projector = textProjector(shared,policy,removal,aliases);
+  /** Origin arrays for sources the projection changed. A source missing here maps each character to itself. */
   const sourceRanges = new Map<string,{starts:number[];ends:number[]}>();
   const projected = sources.map(source=>{
-    const origin = projector.projectWithOrigins(source.text);
-    sourceRanges.set(source.id,{starts:origin.starts,ends:origin.ends});
-    return {...source,text:origin.text};
+    const {text,origins} = projector.projectWithOrigins(source.text);
+    if (origins) sourceRanges.set(source.id,origins);
+    return {...source,text};
   });
   const projectedById = new Map(projected.map(source=>[source.id,source.text] as const));
   // Cut an excerpt from a projected source by its original range. Returns
@@ -96,19 +97,34 @@ export function projectPrivacy(sources: readonly SourceText[], policy: PrivacyPo
   const excerptFrom = (sourceId:string, start:number, end:number) => {
     const ranges = sourceRanges.get(sourceId);
     const text = projectedById.get(sourceId);
-    if (!ranges || text === undefined) return undefined;
+    if (text === undefined) return undefined;
+    if (!ranges) {
+      const from = Math.max(start,0), to = Math.min(end,text.length);
+      return from < to ? text.slice(from,to) : '';
+    }
     let first = -1, last = -1;
     for (let i=0; i<ranges.starts.length; i++) {
       if (ranges.ends[i] > start && ranges.starts[i] < end) { if (first < 0) first = i; last = i; }
     }
     return first < 0 ? '' : text.slice(first,last+1);
   };
+  // The original range behind a range of projected text. Returns undefined when
+  // the source is unknown to this projection or the range is not inside it.
+  const originRange = (sourceId:string, start:number, end:number) => {
+    const text = projectedById.get(sourceId);
+    if (text === undefined || start<0 || end>text.length || end<=start) return undefined;
+    const ranges = sourceRanges.get(sourceId);
+    if (!ranges) return {start,end};
+    let from = Infinity, to = -Infinity;
+    for (let i=start; i<end; i++) { from = Math.min(from,ranges.starts[i]); to = Math.max(to,ranges.ends[i]); }
+    return Number.isFinite(from) ? {start:from,end:to} : undefined;
+  };
   // Aliases after the sources, so a fork projects later text exactly as a new projection would.
   const sourceAliases = new Map(aliases);
   return {
-    sources:projected, findings, sourceRanges, excerptFrom, ...projector,
+    sources:projected, findings, sourceRanges, excerptFrom, originRange, ...projector,
     /** A copy that shares the scan but not aliases given to text projected after the sources. */
-    fork() { return {sources:projected, findings, sourceRanges, excerptFrom, ...textProjector(shared,policy,removal,new Map(sourceAliases))}; },
+    fork() { return {sources:projected, findings, sourceRanges, excerptFrom, originRange, ...textProjector(shared,policy,removal,new Map(sourceAliases))}; },
   };
 }
 
@@ -183,14 +199,17 @@ function textProjector({rules,index,spanRules}:{rules:Map<string,Rule>;index:Lit
   // original range it came from. A marker inherits the whole range it replaced,
   // so an excerpt can be cut from the projection by original range even when a
   // match crossed the excerpt boundary or marks were reordered by folding.
-  function projectWithOrigins(text:string) {
-    let starts = Array.from({length:text.length},(_,i)=>i);
-    let ends = Array.from({length:text.length},(_,i)=>i+1);
-    if (!removal) return {text, starts, ends};
+  // A source with no edit maps each character to itself, so it gets no origin
+  // arrays: two numbers per character would cost more than the text itself.
+  function projectWithOrigins(text:string):{text:string; origins?:{starts:number[]; ends:number[]}} {
+    if (!removal) return {text};
+    let starts:number[]|undefined, ends:number[]|undefined;
     let output = text;
     for (let pass=0; pass<maxPasses; pass++) {
       const edits = editsFor(output);
       if (!edits.length) break;
+      starts ??= Array.from({length:output.length},(_,i)=>i);
+      ends ??= Array.from({length:output.length},(_,i)=>i+1);
       const parts: string[] = [];
       const nextStarts: number[] = [];
       const nextEnds: number[] = [];
@@ -220,7 +239,7 @@ function textProjector({rules,index,spanRules}:{rules:Map<string,Rule>;index:Lit
     }
     if (apply(output).changed)
       throw new Error('A privacy replacement still contains a protected value. Change the replacement or review the selected term.');
-    return {text:output, starts, ends};
+    return {text:output, origins:starts && ends ? {starts, ends} : undefined};
   }
   function projectRange(text:string, start:number, end:number):string {
     if (!removal) return text.slice(start,end);
