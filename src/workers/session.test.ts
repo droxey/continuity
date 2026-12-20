@@ -550,3 +550,15 @@ test('bounds each download message and each paginated result',()=>{
   expect(new TextEncoder().encode(JSON.stringify(result)).length).toBeLessThan(limits.workerBytes)
   expect(result.nextOffset).toBeGreaterThan(0)
 })
+test('hands a package larger than the worker page limit to the page as one Blob',async()=>{
+  const s=new AnalysisSession()
+  const records=Array.from({length:3000},(_,i)=>record(`Always cite option ${i}.`,`conversation-${i}`))
+  await s.run('import',{files:[jsonFile('conversations.json',records)]})
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const download=await s.run('download',{format:'json'}) as {file:Blob;bytes:number}
+  expect(download.file).toBeInstanceOf(Blob)
+  expect(download.bytes).toBeGreaterThan(limits.workerBytes)
+  expect(download.file.size).toBe(download.bytes)
+  const exported=JSON.parse(await download.file.text())
+  expect(JSON.stringify(exported)).toContain('Always cite option 2999.')
+})
