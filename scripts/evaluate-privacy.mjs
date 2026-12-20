@@ -47,7 +47,7 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const [, , datasetPath, artifactPath]=process.argv;
   if (!datasetPath || !artifactPath) throw Error('Provide dataset JSON and a file to digest.');
   const [{createServer},raw,artifact]=await Promise.all([import('vite'),readFile(datasetPath,'utf8'),readFile(artifactPath)]);
-  const vite=await createServer({server:{middlewareMode:true},appType:'custom'});
+  const vite=await createServer({logLevel:'silent',server:{middlewareMode:true},appType:'custom'});
   try {
     const {localMatches}=await vite.ssrLoadModule('/src/privacy/detect.ts');
     process.stdout.write(JSON.stringify(evaluatePrivacy(JSON.parse(raw),localMatches,hash(artifact)),null,2)+'\n');
