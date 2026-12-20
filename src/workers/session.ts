@@ -59,9 +59,9 @@ export class AnalysisSession {
     const parts:unknown[]=[]
     for(const span of item.spans??[]) {
       const raw=this.bundle.sources.find(s=>s.id===span.sourceId), ranges=review.projection.sourceRanges.get(span.sourceId)
-      if(!raw || !ranges || span.start<0 || span.end>ranges.starts.length || span.end<=span.start) return undefined
+      if(!raw || !ranges || span.start<0 || span.end>ranges.length || span.end<=span.start) return undefined
       let start=Infinity,end=-Infinity
-      for(let i=span.start;i<span.end;i++) {start=Math.min(start,ranges.starts[i]);end=Math.max(end,ranges.ends[i])}
+      for(let i=span.start;i<span.end;i++) {start=Math.min(start,ranges.start(i));end=Math.max(end,ranges.end(i))}
       if(!Number.isFinite(start)) return undefined
       parts.push([span.sourceId,fullHash(raw),hashText(raw.text.slice(start,end))])
     }

@@ -219,9 +219,39 @@ it('keeps origin ranges aligned after an astral replacement label',()=>{
   const projected=view.sources[0].text;
   expect(projected).toBe('\u{1F600} Person went home today.');
   const ranges=view.sourceRanges.get('A')!;
-  expect(ranges.starts).toHaveLength(projected.length);
-  expect(ranges.ends).toHaveLength(projected.length);
+  expect(ranges.length).toBe(projected.length);
   // Excerpts cut by original range after the label must not shift by the surrogate pair.
   expect(view.excerptFrom('A',text.indexOf('went'),text.length)).toBe('went home today.');
   expect(view.excerptFrom('A',0,text.indexOf('went'))).toBe('\u{1F600} Person ');
+});
+
+it('keeps a constant-size origin map for text that no rule changes',()=>{
+  // Text-heavy exports hold hundreds of millions of characters, so an origin map
+  // must not grow with the text when nothing in a source is removed.
+  const text='plain words '.repeat(20000);
+  const view=projectPrivacy([source('A',text)],{},true);
+  const ranges=view.sourceRanges.get('A')!;
+  expect(view.sources[0].text).toBe(text);
+  expect(ranges.length).toBe(text.length);
+  expect(ranges.segmentCount).toBe(1);
+  expect([ranges.start(12345),ranges.end(12345)]).toEqual([12345,12346]);
+});
+
+it('maps each projected character back to its original range',()=>{
+  const text='aa Casey Vale bb Casey Vale c';
+  const view=projectPrivacy([source('A',text)],{terms:[{value:'Casey Vale',category:'PD-001',decision:{action:'replace',replacement:'XY'}}]},true);
+  const projected=view.sources[0].text;
+  expect(projected).toBe('aa XY bb XY c');
+  const ranges=view.sourceRanges.get('A')!;
+  const first=text.indexOf('Casey'), second=text.lastIndexOf('Casey');
+  const expected:[number,number][]=[];
+  for(let i=0;i<3;i++) expected.push([i,i+1]);
+  expected.push([first,first+10],[first,first+10]);
+  for(let i=first+10;i<second;i++) expected.push([i,i+1]);
+  expected.push([second,second+10],[second,second+10]);
+  for(let i=second+10;i<text.length;i++) expected.push([i,i+1]);
+  expect(Array.from({length:ranges.length},(_,i)=>[ranges.start(i),ranges.end(i)])).toEqual(expected);
+  expect(ranges.segmentCount).toBeLessThanOrEqual(5);
+  expect(view.excerptFrom('A',first,first+10)).toBe('XY');
+  expect(view.excerptFrom('A',first-1,second)).toBe(' XY bb ');
 });

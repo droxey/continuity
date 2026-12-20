@@ -84,10 +84,11 @@ export function projectPrivacy(sources: readonly SourceText[], policy: PrivacyPo
   const shared = {rules,index,spanRules};
   const aliases = new Map<string,string>();
   const projector = textProjector(shared,policy,removal,aliases);
-  const sourceRanges = new Map<string,{starts:number[];ends:number[]}>();
+  const sourceRanges = new Map<string,OriginMap>();
   const projected = sources.map(source=>{
     const origin = projector.projectWithOrigins(source.text);
-    sourceRanges.set(source.id,{starts:origin.starts,ends:origin.ends});
+    sourceRanges.set(source.id,origin.origins);
+    // Unchanged text is the original string itself, so the projection holds no second copy.
     return {...source,text:origin.text};
   });
   const projectedById = new Map(projected.map(source=>[source.id,source.text] as const));
@@ -97,11 +98,8 @@ export function projectPrivacy(sources: readonly SourceText[], policy: PrivacyPo
     const ranges = sourceRanges.get(sourceId);
     const text = projectedById.get(sourceId);
     if (!ranges || text === undefined) return undefined;
-    let first = -1, last = -1;
-    for (let i=0; i<ranges.starts.length; i++) {
-      if (ranges.ends[i] > start && ranges.starts[i] < end) { if (first < 0) first = i; last = i; }
-    }
-    return first < 0 ? '' : text.slice(first,last+1);
+    const span = ranges.overlapping(start,end);
+    return span ? text.slice(span[0],span[1]) : '';
   };
   // Aliases after the sources, so a fork projects later text exactly as a new projection would.
   const sourceAliases = new Map(aliases);
@@ -184,16 +182,14 @@ function textProjector({rules,index,spanRules}:{rules:Map<string,Rule>;index:Lit
   // so an excerpt can be cut from the projection by original range even when a
   // match crossed the excerpt boundary or marks were reordered by folding.
   function projectWithOrigins(text:string) {
-    let starts = Array.from({length:text.length},(_,i)=>i);
-    let ends = Array.from({length:text.length},(_,i)=>i+1);
-    if (!removal) return {text, starts, ends};
+    let origins = OriginMap.identity(text.length);
+    if (!removal) return {text, origins};
     let output = text;
     for (let pass=0; pass<maxPasses; pass++) {
       const edits = editsFor(output);
       if (!edits.length) break;
       const parts: string[] = [];
-      const nextStarts: number[] = [];
-      const nextEnds: number[] = [];
+      const next = new OriginBuilder(origins);
       let cursor = 0;
       for (let i=0; i<edits.length;) {
         let chosen = edits[i++];
@@ -204,23 +200,21 @@ function textProjector({rules,index,spanRules}:{rules:Map<string,Rule>;index:Lit
           end = Math.max(end,other.end);
           if (protection[other.rule.decision.action] > protection[chosen.rule.decision.action]) chosen = other;
         }
-        for (let k=cursor; k<start; k++) { parts.push(output[k]); nextStarts.push(starts[k]); nextEnds.push(ends[k]); }
+        parts.push(output.slice(cursor,start)); next.copy(cursor,start);
         const label = marker(chosen);
-        let originStart = Infinity, originEnd = -Infinity;
-        for (let k=start; k<end; k++) { originStart = Math.min(originStart,starts[k]); originEnd = Math.max(originEnd,ends[k]); }
-        // One origin entry per UTF-16 unit, matching starts/ends indexing elsewhere;
+        // One origin entry per UTF-16 unit, matching indexing elsewhere;
         // an astral label character (emoji) occupies two units.
-        for (let k=0; k<label.length; k++) { parts.push(label[k]); nextStarts.push(originStart); nextEnds.push(originEnd); }
+        parts.push(label); next.label(start,end,label.length);
         cursor = end;
       }
-      for (let k=cursor; k<output.length; k++) { parts.push(output[k]); nextStarts.push(starts[k]); nextEnds.push(ends[k]); }
-      const next = parts.join('');
-      output = next; starts = nextStarts; ends = nextEnds;
-      if (next === text && pass === 0) break;
+      parts.push(output.slice(cursor)); next.copy(cursor,output.length);
+      const joined = parts.join('');
+      output = joined; origins = next.finish();
+      if (joined === text && pass === 0) break;
     }
     if (apply(output).changed)
       throw new Error('A privacy replacement still contains a protected value. Change the replacement or review the selected term.');
-    return {text:output, starts, ends};
+    return {text:output, origins};
   }
   function projectRange(text:string, start:number, end:number):string {
     if (!removal) return text.slice(start,end);
@@ -284,4 +278,86 @@ function textProjector({rules,index,spanRules}:{rules:Map<string,Rule>;index:Lit
     };
   }
   return {projectText,projectRange,projectWithOrigins,assertSafe,safetyCheck};
+}
+
+/**
+ * Maps each UTF-16 unit of projected text to the original range it came from.
+ * Copied runs map one to one with an offset and a label maps to the whole
+ * range it replaced, so the map grows with the number of edits, not the text.
+ */
+export class OriginMap {
+  /** Projected start of each segment, then for copies the offset to the original, or for labels its original range. */
+  private constructor(readonly length:number, private readonly at:number[], private readonly delta:number[], private readonly from:number[], private readonly to:number[]) {}
+  static identity(length:number) { return new OriginMap(length,[0],[0],[NaN],[NaN]); }
+  static build(length:number, at:number[], delta:number[], from:number[], to:number[]) { return new OriginMap(length,at,delta,from,to); }
+  get segmentCount() { return this.at.length; }
+  private segment(i:number) {
+    let lo = 0, hi = this.at.length-1;
+    while (lo < hi) { const mid = (lo+hi+1)>>1; if (this.at[mid] <= i) lo = mid; else hi = mid-1; }
+    return lo;
+  }
+  start(i:number) { const k=this.segment(i); return Number.isNaN(this.from[k]) ? i+this.delta[k] : this.from[k]; }
+  end(i:number) { const k=this.segment(i); return Number.isNaN(this.from[k]) ? i+this.delta[k]+1 : this.to[k]; }
+  /** Every segment as projected [start,end) with its original mapping. */
+  *segments() {
+    for (let k=0; k<this.at.length; k++) {
+      const end = k+1 < this.at.length ? this.at[k+1] : this.length;
+      if (end > this.at[k]) yield {start:this.at[k], end, delta:this.delta[k], from:this.from[k], to:this.to[k]};
+    }
+  }
+  /** The projected [first,last+1) whose original ranges overlap [start,end), or undefined. */
+  overlapping(start:number, end:number):[number,number] | undefined {
+    let first = Infinity, last = -Infinity;
+    for (const seg of this.segments()) {
+      let a:number, b:number;
+      if (Number.isNaN(seg.from)) { a = Math.max(seg.start,start-seg.delta); b = Math.min(seg.end,end-seg.delta); }
+      else if (seg.to > start && seg.from < end) { a = seg.start; b = seg.end; }
+      else continue;
+      if (a < b) { first = Math.min(first,a); last = Math.max(last,b); }
+    }
+    return first < last ? [first,last] : undefined;
+  }
+}
+
+/** Builds the origin map of one projection pass on top of the previous pass's map. */
+class OriginBuilder {
+  private at:number[] = []; private delta:number[] = []; private from:number[] = []; private to:number[] = [];
+  private length = 0;
+  private readonly previous:{start:number;end:number;delta:number;from:number;to:number}[];
+  private next = 0;
+  constructor(previous:OriginMap) { this.previous = [...previous.segments()]; }
+  /** Previous segments overlapping [start,end); calls come in increasing order, so skip what earlier calls passed. */
+  private *overlapping(start:number, end:number) {
+    while (this.next < this.previous.length && this.previous[this.next].end <= start) this.next++;
+    for (let k=this.next; k<this.previous.length && this.previous[k].start < end; k++) yield this.previous[k];
+  }
+  private push(len:number, delta:number, from:number, to:number) {
+    if (len <= 0) return;
+    const k = this.at.length-1;
+    const sameCopy = k >= 0 && Number.isNaN(from) && Number.isNaN(this.from[k]) && this.delta[k] === delta;
+    const sameLabel = k >= 0 && !Number.isNaN(from) && this.from[k] === from && this.to[k] === to;
+    if (!sameCopy && !sameLabel) { this.at.push(this.length); this.delta.push(delta); this.from.push(from); this.to.push(to); }
+    this.length += len;
+  }
+  /** Copy previous-pass units [start,end) unchanged. */
+  copy(start:number, end:number) {
+    for (const seg of this.overlapping(start,end)) {
+      const a = Math.max(seg.start,start), b = Math.min(seg.end,end);
+      if (a >= b) continue;
+      if (Number.isNaN(seg.from)) this.push(b-a, seg.delta+a-this.length, NaN, NaN);
+      else this.push(b-a, 0, seg.from, seg.to);
+    }
+  }
+  /** Replace previous-pass units [start,end) with a label of the given length. */
+  label(start:number, end:number, length:number) {
+    let from = Infinity, to = -Infinity;
+    for (const seg of this.overlapping(start,end)) {
+      const a = Math.max(seg.start,start), b = Math.min(seg.end,end);
+      if (a >= b) continue;
+      if (Number.isNaN(seg.from)) { from = Math.min(from,a+seg.delta); to = Math.max(to,b+seg.delta); }
+      else { from = Math.min(from,seg.from); to = Math.max(to,seg.to); }
+    }
+    this.push(length, 0, from, to);
+  }
+  finish() { return OriginMap.build(this.length,this.at,this.delta,this.from,this.to); }
 }
