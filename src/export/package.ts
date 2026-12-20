@@ -291,7 +291,8 @@ export async function buildContinuityPackage(options:PackageOptions) {
   const selected = items.filter(item=>item.included);
   const selectedIds=new Map(selected.map((item,index)=>[item.id,'I'+String(index+1).padStart(4,'0')]));
   if(selectedIds.size!==selected.length && selected.some(item=>item.relationship)) throw new Error('Related items have ambiguous identifiers.');
-  const {evidence,cite,ranges} = evidenceIndex(projection.sources,projection.projectText,projection.projectRange,new Map(sources.map(source=>[source.id,source] as const)),projection.excerptFrom,options.projection!==undefined);
+  // The index's lookup maps are only needed to cite; drop them before writing.
+  let {evidence,cite,ranges} = evidenceIndex(projection.sources,projection.projectText,projection.projectRange,new Map(sources.map(source=>[source.id,source] as const)),projection.excerptFrom,options.projection!==undefined);
   const outputItems = selected.map((item,index)=>{
     if (!item.sourceIds.length || !categories.includes(item.category))
       throw new Error('Each selected item needs a known category and a source.');
@@ -311,6 +312,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
       })() : undefined,
     };
   });
+  cite=undefined as never;
   const evidenceById=new Map(evidence.map(source=>[source.id,source]));
   // Safety is checked on the dynamic values, not on the serialized file. A
   // private value that happens to equal a fixed schema key (for example a term
@@ -328,12 +330,13 @@ export async function buildContinuityPackage(options:PackageOptions) {
   // occurrence, however many items cite it or formats render it, plus matches in
   // edited item text that no cited range owns. With removal on, only findings a
   // review explicitly kept remain; with removal off, every selected finding is
-  // retained and reported as such.
-  const countsFor=(keptOnly:boolean)=>{
-    let total=0;
+  // retained and reported as such. One pass counts both totals.
+  const countFindings=()=>{
+    let total=0, kept=0;
+    const count=(keep:()=>boolean)=>{ total++; if (removal && keep()) kept++; };
     for (const finding of projection.findings) {
-      if (keptOnly && decisionFor(finding,policy).action!=='keep') continue;
-      if (ranges.some(range=>range.sourceId===finding.sourceId && finding.start>=range.start && finding.end<=range.end)) total++;
+      if (ranges.some(range=>range.sourceId===finding.sourceId && finding.start>=range.start && finding.end<=range.end))
+        count(()=>decisionFor(finding,policy).action==='keep');
     }
     const sourceById=new Map(sources.map(source=>[source.id,source] as const));
     for (const item of selected) {
@@ -358,14 +361,14 @@ export async function buildContinuityPackage(options:PackageOptions) {
       }
       const index=new LiteralIndex([...values.keys()]);
       for (const match of index.matches(item.text)) {
-        const keep=values.get(match.key)!;
-        if (!keptOnly || keep) total++;
+        count(()=>values.get(match.key)!);
       }
     }
-    return total;
+    return {total,kept};
   };
-  const retainedTotal=countsFor(false);
-  const remainingTotal=removal ? countsFor(true) : retainedTotal;
+  const found=countFindings();
+  const retainedTotal=found.total;
+  const remainingTotal=removal ? found.kept : retainedTotal;
   const localPatternCategories=catalog.filter(row=>row.support==='local patterns').length;
   const manifest={
     schemaVersion:1, removal, sourceProvider:options.provider && Object.hasOwn(providerNames,options.provider) ? options.provider : null, policyFingerprint:await privacyFingerprint(policy,removal), scope,
