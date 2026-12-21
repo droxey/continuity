@@ -23,48 +23,58 @@ export interface PackageOptions {
 }
 type Projection = ReturnType<typeof projectPrivacy>;
 
-// 32 Ki UTF-16 units stay under V8's 128 KiB large-object limit, so each
-// chunk string and its bytes die young instead of piling up in old space.
-const defaultChunkChars = 32 * 1024;
+const defaultChunkChars = 4 * 1024 ** 2;
+// Text is scanned and encoded in pieces of at most 32 Ki UTF-16 units. That
+// stays under V8's 128 KiB large-object limit, so each piece dies young
+// instead of piling up in old space until a full collection.
+const pieceChars = 32 * 1024;
 type Excerpt = {text:string;offset:number;total:number};
 
-/** Buffers text, scans each chunk, then encodes it, so no file ever exists as one string. */
+/**
+ * Buffers text, then scans and encodes it piece by piece, so no file ever
+ * exists as one string. A chunk ends where at least `size` characters were
+ * written; its last piece is marked, so a ZIP entry can compress whole chunks.
+ */
 class TextOut {
   private pending:string[]=[];
   private chars=0;
+  private chunk=0;
   private total=0;
   private window='';
-  constructor(private size:number, private check:(text:string)=>void, private emit:(bytes:Uint8Array,final:boolean)=>void,
-    private wanted?:{offset:number;length:number}) {}
+  private piece:number;
+  constructor(private size:number, private check:(text:string)=>void, private emit:(bytes:Uint8Array,final:boolean,chunkEnd:boolean)=>void,
+    private wanted?:{offset:number;length:number}) { this.piece=Math.min(size,pieceChars); }
   write(text:string) {
     this.pending.push(text);
-    this.chars+=text.length;
-    if (this.chars>=this.size) this.flush(false);
+    this.chars+=text.length; this.chunk+=text.length;
+    if (this.chunk>=this.size) { this.flush(false,true); this.chunk=0; }
+    else if (this.chars>=this.piece) this.flush(false,false);
   }
-  private flush(final:boolean) {
+  private flush(final:boolean, chunkEnd:boolean) {
     const text=this.pending.join('');
     this.pending=[]; this.chars=0;
-    // One long write (a big record or manifest) is cut into chunks too, never inside a surrogate pair.
+    // Cut one long write (a big record or the manifest) too, never inside a surrogate pair.
     let start=0;
     do {
-      let end=Math.min(text.length,start+this.size);
+      let end=Math.min(text.length,start+this.piece);
       const last=text.charCodeAt(end-1);
       if (end<text.length && last>=0xd800 && last<=0xdbff) end+=end-1>start ? -1 : 1;
-      this.piece(text.slice(start,end),final && end===text.length);
+      const done=end===text.length;
+      this.out(text.slice(start,end),final && done,chunkEnd && done);
       start=end;
     } while (start<text.length);
   }
-  private piece(text:string,final:boolean) {
+  private out(text:string, final:boolean, chunkEnd:boolean) {
     this.check(text);
     if (this.wanted) {
       const from=Math.max(this.wanted.offset,this.total), to=Math.min(this.wanted.offset+this.wanted.length,this.total+text.length);
       if (from<to) this.window+=text.slice(from-this.total,to-this.total);
     }
     this.total+=text.length;
-    this.emit(utf8.encode(text),final);
+    this.emit(utf8.encode(text),final,chunkEnd);
   }
   end():Excerpt|undefined {
-    this.flush(true);
+    this.flush(true,true);
     return this.wanted && {text:this.window,offset:Math.min(this.wanted.offset,this.total),total:this.total};
   }
 }
@@ -436,7 +446,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
   const file=new FileParts();
   const chunkChars=options.chunkChars ?? defaultChunkChars;
   let excerpt:Excerpt|undefined;
-  const member=(name:string,write:(out:TextOut)=>void,emit:(bytes:Uint8Array,final:boolean)=>void)=>{
+  const member=(name:string,write:(out:TextOut)=>void,emit:(bytes:Uint8Array,final:boolean,chunkEnd:boolean)=>void)=>{
     const wanted=options.excerpt?.member===name ? options.excerpt : undefined;
     // Generated labels (citation and item references) are dynamic values too:
     // a protected value equal to one of them must fail the export. JSON members
@@ -466,7 +476,16 @@ export async function buildContinuityPackage(options:PackageOptions) {
     const entry=new ZipDeflate(name,{level:3});
     entry.mtime=new Date('2000-01-01T12:00:00Z');
     zip.add(entry);
-    member(name,write,(bytes,final)=>entry.push(bytes,final));
+    // Deflate whole chunks, as before pieces existed, so the ZIP keeps its size and bytes.
+    let parts:Uint8Array[]=[];
+    member(name,write,(bytes,final,chunkEnd)=>{
+      parts.push(bytes);
+      if (!chunkEnd) return;
+      const whole=parts.length===1 ? parts[0] : new Uint8Array(parts.reduce((n,p)=>n+p.length,0));
+      if (parts.length>1) { let at=0; for (const p of parts) { whole.set(p,at); at+=p.length; } }
+      parts=[];
+      entry.push(whole,final);
+    });
   }
   zip.end();
   if (failure) throw failure;
