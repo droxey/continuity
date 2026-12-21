@@ -60,6 +60,7 @@ ChatGPT, Claude and Grok conversation files stream one conversation at a time. T
 | Chat text the app keeps for review | 600 million characters |
 | One ChatGPT, Claude or Grok conversation | 128 MiB |
 | One Claude Code or Codex session log | 128 MiB of parsed lines |
+| JSON values in one conversation or session log | 2 million |
 | Conversations and session logs | 100,000 combined |
 | Files in a ZIP, or files you select | 200,000 |
 | All selected files together | 64 GiB |

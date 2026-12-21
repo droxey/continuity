@@ -115,7 +115,7 @@ export async function streamExport(files: readonly File[], sink: RecordSink, cap
   const inventory:FileEntry[]=entries.map(e=>({name:e.name,bytes:e.size,selected:selectedNames.has(e.name)}))
   const inventoryByName=new Map(inventory.map(f=>[f.name,f]))
   sink.inventory?.(inventory)
-  const hashes:string[]=[], skipped={lines:0}, budget={values:0}
+  const hashes:string[]=[], skipped={lines:0}
   let bytes=0, conversations=0, completed=0
   const ignored=new Set<string>()
   for (const entry of selected) {
@@ -131,7 +131,7 @@ export async function streamExport(files: readonly File[], sink: RecordSink, cap
     // Grok wraps its conversations in an object, so stream that member's elements.
     const records=family==='conversations' ? jsonArrayRecords(counted,caps,signal)
       : family==='grok' ? jsonMemberArrayRecords(counted,'conversations',caps,signal,member=>{ignored.add(member)})
-      : sessionRecords(counted,caps,skipped,budget,signal)
+      : sessionRecords(counted,caps,skipped,signal)
     for await (const {value} of records) {
       signal?.throwIfAborted()
       if (++conversations>caps.conversations) throw new Error('Conversation count limit exceeded.')
@@ -160,7 +160,9 @@ export async function readExport(files: readonly File[], caps:Limits = limits, p
 }
 
 /** A JSONL session is one logical record. */
-async function* sessionRecords(stream:ReadableStream<Uint8Array>,caps:Limits,skipped:{lines:number},budget:{values:number},signal?:AbortSignal):AsyncGenerator<{value:unknown}> {
+async function* sessionRecords(stream:ReadableStream<Uint8Array>,caps:Limits,skipped:{lines:number},signal?:AbortSignal):AsyncGenerator<{value:unknown}> {
+  // A session is one conversation, so it gets its own value budget, as ChatGPT and Grok conversations do.
+  const budget={values:0}
   const reader=stream.getReader()
   const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
   const validator=new TextDecoder('utf-8',{fatal:true})

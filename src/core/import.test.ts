@@ -210,3 +210,17 @@ test('accepts the deep metadata nesting found in real exports, still bounds beyo
   const tooDeep = {...record(), mapping: {root: {...record().mapping.root, message: null}, leaf: {...record().mapping.leaf, message: {...record().mapping.leaf.message, metadata: {refs: nest(80)}}}}}
   await expect(readExport([jsonFile('conversations.json', [tooDeep])])).rejects.toThrow(/depth/i)
 })
+
+test('every provider applies the same limits to each conversation, not to the whole file', async () => {
+  const caps = { ...limits, recordBytes: 8192, values: 200 }
+  const turns = (n: number, size: number, at: number) => Array.from({ length: n }, (_, i) => ({ id: `m${at}-${i}`, text: 'y'.repeat(size) }))
+  const grok = (n: number, size: number) => ({ projects: [], conversations: Array.from({ length: 40 }, (_, c) => ({ conversation: { id: `g${c}` }, responses: turns(n, size, c).map(t => ({ response: { _id: t.id, sender: 'human', message: t.text } })) })) })
+  const chatgpt = (n: number, size: number) => Array.from({ length: 40 }, (_, c) => ({ id: `c${c}`, turns: turns(n, size, c) }))
+  const sessions = (n: number, size: number) => Array.from({ length: 40 }, (_, c) => new File([turns(n, size, c).map(t => JSON.stringify(t)).join('\n')], `s${c}.jsonl`))
+  const each = (n: number, size: number) => [[jsonFile('prod-grok-backend.json', grok(n, size))], [jsonFile('conversations.json', chatgpt(n, size))], sessions(n, size)]
+  // 40 conversations of 3 turns: over both caps in total, under them in each conversation.
+  for (const files of each(3, 60)) expect((await readExport(files, caps)).records).toHaveLength(40)
+  // One conversation over a cap is refused the same way by every provider.
+  for (const files of each(6, 1500)) await expect(readExport(files, caps)).rejects.toThrow(/record byte limit/)
+  for (const files of each(70, 1)) await expect(readExport(files, caps)).rejects.toThrow(/value limit/)
+})
