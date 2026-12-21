@@ -98,7 +98,7 @@ class FileParts {
 }
 
 const utf8 = new TextEncoder();
-const supportedRoles = new Set(['user','assistant','tool','system','developer']);
+const supportedRoles = new Set(['user','assistant','reasoning','tool','system','developer']);
 const roleOf = (role:string) => supportedRoles.has(role) ? role : 'unknown';
 const branchOf = (branch:string) => branch === 'alternative' ? 'alternative' : 'active';
 const methods = new Set(['local rule','Jev suggestion','user edit']);

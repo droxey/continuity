@@ -58,7 +58,7 @@ function grok(value: Record<string, unknown>, fallbackId: string): Adapted {
     id = fallbackId
     warnings.push({ code: 'synthetic-id', detail: 'The Grok conversation has no id. Its position in the file identifies it.' })
   }
-  const messages: LinearMessage[] = [], parents: (string | null)[] = []
+  const replies: LinearMessage[] = [], parents: (string | null)[] = [], traces: LinearMessage[][] = []
   for (const wrapper of value.responses as unknown[]) {
     const raw = isObject(wrapper) && isObject(wrapper.response) ? wrapper.response : wrapper
     if (!isObject(raw)) return { ok: false, code: 'message-shape', detail: 'A Grok response is not an object.' }
@@ -66,12 +66,33 @@ function grok(value: Record<string, unknown>, fallbackId: string): Adapted {
     const m = message(raw._id, raw.sender.toLowerCase() === 'human' ? 'user' : 'assistant', raw.create_time)
     if (typeof raw.message === 'string') m.parts.push(raw.message)
     else if (raw.message != null) m.opaque++
-    m.opaque += count(raw.file_attachments) + count(raw.generated_image_urls) + Number(nonEmpty(raw.thinking_trace))
-    messages.push(m)
+    // Search results, cards and tool steps are Grok's working material, not the reply text.
+    m.opaque += count(raw.file_attachments) + count(raw.generated_image_urls) + count(raw.web_search_results) + count(raw.card_attachments_json) + count(raw.steps)
+    replies.push(m)
     parents.push(nonEmpty(raw.parent_response_id) ? raw.parent_response_id : null)
+    traces.push(grokTraces(raw, m))
   }
-  markGrokBranches(messages, parents)
+  markGrokBranches(replies, parents)
+  // Each trace precedes the reply it produced and shares that reply's branch.
+  const messages = replies.flatMap((m, i) => [...traces[i].map(t => ({ ...t, branch: m.branch })), m])
   return { ok: true, conversation: { id: id as string, messages, opaque: 0 }, warnings }
+}
+
+/** Grok's reasoning: a top-level `thinking_trace` and the per-agent `agent_thinking_traces[]`. */
+function grokTraces(raw: Record<string, unknown>, reply: LinearMessage): LinearMessage[] {
+  const out: LinearMessage[] = []
+  const add = (suffix: string, text: string) => {
+    const t = message(reply.id === null ? null : `${reply.id}:${suffix}`, 'reasoning', null)
+    t.time = reply.time
+    t.parts.push(text)
+    out.push(t)
+  }
+  if (nonEmpty(raw.thinking_trace)) add('thinking', raw.thinking_trace)
+  if (Array.isArray(raw.agent_thinking_traces)) raw.agent_thinking_traces.forEach((item, i) => {
+    if (isObject(item) && nonEmpty(item.thinking_trace)) add(`agent-${i + 1}`, item.thinking_trace)
+    else reply.opaque++
+  })
+  return out
 }
 
 /** Regenerated replies share a parent. Keep the path that ends at the last response active. */

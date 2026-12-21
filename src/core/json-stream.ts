@@ -154,7 +154,7 @@ const scalar = /^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)
  * `{"conversations":[...]}`. The other members are scanned for structure and skipped
  * without being held, so limits apply to each element and peak memory is one element.
  */
-export function jsonMemberArrayRecords(stream: ReadableStream<Uint8Array>, key: string, caps: Limits, signal?: AbortSignal): AsyncGenerator<JsonRecord> {
+export function jsonMemberArrayRecords(stream: ReadableStream<Uint8Array>, key: string, caps: Limits, signal?: AbortSignal, skipped?: (member: string) => void): AsyncGenerator<JsonRecord> {
   const missing = () => new Error(`Expected a JSON object with a ${key} array.`)
   const utf8 = new TextDecoder('utf-8', { fatal: true })
   // bom, open: expect '{'. first: expect key or '}'. key: expect key. name: inside a key.
@@ -162,8 +162,8 @@ export function jsonMemberArrayRecords(stream: ReadableStream<Uint8Array>, key: 
   // skip: inside a skipped string or container. literal: inside a skipped scalar.
   // after: expect ',' or '}'. done: only whitespace may follow.
   let state: 'bom'|'open'|'first'|'key'|'name'|'colon'|'value'|'pass'|'skip'|'literal'|'after'|'done' = 'bom'
-  let bomAt = 0, inString = false, escaped = false, target = false, found = false
-  let name: number[] = [], text = ''
+  let bomAt = 0, inString = false, escaped = false, target = false, found = false, opened = false
+  let name: number[] = [], text = '', member = ''
   const stack: number[] = []
   const seen = new Set<string>()
   const endScalar = () => {
@@ -190,9 +190,14 @@ export function jsonMemberArrayRecords(stream: ReadableStream<Uint8Array>, key: 
             let decoded: string
             try { decoded = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(name))) as string } catch { throw syntax() }
             if (seen.has(decoded)) throw new Error('Duplicate JSON object key.')
-            seen.add(decoded); target = decoded===key; name = []; state = 'colon'
+            seen.add(decoded); target = decoded===key; member = decoded; name = []; state = 'colon'
           }
           continue
+        }
+        if (state==='skip' && opened && !space(b)) {
+          // A skipped object or array with any content is reported once, by its member name.
+          opened = false
+          if (b!==0x7d && b!==0x5d) skipped?.(member)
         }
         if (state==='pass' || state==='skip') {
           if (inString) {
@@ -227,7 +232,7 @@ export function jsonMemberArrayRecords(stream: ReadableStream<Uint8Array>, key: 
             if (b!==0x5b) throw missing()
             found = true; state = 'pass'; stack.push(b); start = i
           } else if (b===0x22) { state = 'skip'; inString = true }
-          else if (b===0x7b || b===0x5b) { state = 'skip'; stack.push(b) }
+          else if (b===0x7b || b===0x5b) { state = 'skip'; stack.push(b); opened = true; continue }
           else if (b===0x7d || b===0x5d || b===0x2c || b===0x3a) throw syntax()
           else { state = 'literal'; text = String.fromCharCode(b) }
           continue

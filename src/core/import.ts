@@ -117,6 +117,7 @@ export async function streamExport(files: readonly File[], sink: RecordSink, cap
   sink.inventory?.(inventory)
   const hashes:string[]=[], skipped={lines:0}, budget={values:0}
   let bytes=0, conversations=0, completed=0
+  const ignored=new Set<string>()
   for (const entry of selected) {
     signal?.throwIfAborted()
     const blocks=new BlockDigest()
@@ -129,7 +130,7 @@ export async function streamExport(files: readonly File[], sink: RecordSink, cap
     let index=0
     // Grok wraps its conversations in an object, so stream that member's elements.
     const records=family==='conversations' ? jsonArrayRecords(counted,caps,signal)
-      : family==='grok' ? jsonMemberArrayRecords(counted,'conversations',caps,signal)
+      : family==='grok' ? jsonMemberArrayRecords(counted,'conversations',caps,signal,member=>{ignored.add(member)})
       : sessionRecords(counted,caps,skipped,budget,signal)
     for await (const {value} of records) {
       signal?.throwIfAborted()
@@ -141,6 +142,11 @@ export async function streamExport(files: readonly File[], sink: RecordSink, cap
     hashes.push(await blocks.finish())
     progress?.({bytes,total})
     onEntry?.(++completed)
+  }
+  if (ignored.size) {
+    // Member names come from the file. Show only plain identifiers.
+    const names=[...ignored].filter(n=>/^[A-Za-z0-9_]{1,40}$/.test(n)).sort().slice(0,10)
+    issues.push({level:'warning',code:'ignored-sections',detail:`${ignored.size} non-conversation ${ignored.size===1?'section was':'sections were'} not imported${names.length?`: ${names.join(', ')}`:''}.`})
   }
   if (skipped.lines) issues.push({level:'warning',code:'unreadable-lines',detail:`${skipped.lines} lines were too large, nested too deeply or cut off and were excluded from inspection.`})
   return {files:inventory,issues,digest:await digest(JSON.stringify(hashes))}

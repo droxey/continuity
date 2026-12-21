@@ -92,6 +92,15 @@ test('streams the elements of one top-level member array and skips the other mem
   expect(await member(chunked(bytes('{"conversation\\u0073":[1]}'), 2))).toEqual([1])
 })
 
+test('reports each skipped member that holds content, at any chunk size', async () => {
+  const doc = '{ "projects" : [ ] , "conversations":[], "media_posts":[{"a":[]}], "tasks":{ }, "meta":{"k":1}, "v":"x", "n":3 }'
+  for (const size of [1, 2, 5, 64]) {
+    const seen: string[] = []
+    for await (const _ of jsonMemberArrayRecords(chunked(bytes(doc), size), 'conversations', limits, undefined, m => { seen.push(m) })) void _
+    expect(seen).toEqual(['media_posts', 'meta'])
+  }
+})
+
 test('rejects a missing, repeated or non-array member and malformed surrounding JSON', async () => {
   for (const text of ['', '[]', '{}', '{"projects":[]}', '{"conversations":{}}', '{"conversations":"x"}',
     '{"conversations":[],"conversations":[]}', '{"conversations":[]', '{"conversations":[]} x', '{"conversations":[],}',

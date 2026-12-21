@@ -38,13 +38,16 @@ test('Claude adapter falls back to the legacy text field and rejects a missing u
   expect(adapt('claude', { ...claudeConversation(), uuid: '' })).toMatchObject({ ok: false, code: 'identity' })
 })
 
-test('Grok adapter unwraps responses, reads both time forms and maps any non-human sender to assistant', () => {
+test('Grok adapter unwraps responses, reads both time forms, maps any non-human sender to assistant and keeps traces as reasoning', () => {
   const result = adapt('grok', grokExport().conversations[0])
   if (!result.ok) throw new Error(result.detail)
   expect(result.conversation.id).toBe('grok-conv-1')
   expect(result.conversation.messages.map(m => [m.id, m.role, m.parts, m.opaque, m.time])).toEqual([
     ['resp-1', 'user', ['We decided to pilot the list in January.'], 0, 1770091506],
-    ['resp-2', 'assistant', ['January works for the pilot.'], 2, sec('2026-02-03T04:05:30Z')],
+    ['resp-2:thinking', 'reasoning', ['hidden reasoning'], 0, sec('2026-02-03T04:05:30Z')],
+    ['resp-2:agent-1', 'reasoning', ['Checked the calendar.'], 0, sec('2026-02-03T04:05:30Z')],
+    // One attachment, one search result, one card, two steps and one agent trace without text.
+    ['resp-2', 'assistant', ['January works for the pilot.'], 6, sec('2026-02-03T04:05:30Z')],
   ])
 })
 
@@ -55,7 +58,19 @@ test('Grok adapter accepts the flat response form and warns when the conversatio
   if (!result.ok) throw new Error(result.detail)
   expect(result.conversation.id).toBe('fallback-7')
   expect(result.warnings.map(w => w.code)).toContain('synthetic-id')
-  expect(result.conversation.messages).toHaveLength(2)
+  expect(result.conversation.messages).toHaveLength(4)
+})
+
+test('Grok traces follow the branch of the reply they belong to', () => {
+  const r = (id: string, parent: string | null, sender: string, extra = {}) => ({ response: { _id: id, parent_response_id: parent, sender, message: id, create_time: 1, ...extra } })
+  const result = adapt('grok', { conversation: { id: 'c' }, responses: [
+    r('q', null, 'human'), r('old', 'q', 'assistant', { thinking_trace: 'first try' }), r('new', 'q', 'assistant', { agent_thinking_traces: [{ thinking_trace: 'second try' }] }),
+  ] })
+  if (!result.ok) throw new Error(result.detail)
+  expect(result.conversation.messages.map(m => [m.id, m.role, m.branch])).toEqual([
+    ['q', 'user', 'active'], ['old:thinking', 'reasoning', 'alternative'], ['old', 'assistant', 'alternative'],
+    ['new:agent-1', 'reasoning', 'active'], ['new', 'assistant', 'active'],
+  ])
 })
 
 test('Claude Code adapter keeps chat text, marks sidechains and excludes tool traffic', () => {
@@ -103,8 +118,13 @@ test('imports a Grok export from a ZIP and inventories ancillary files', async (
   expect(intake.files.filter(f => f.selected).map(f => f.records)).toEqual([1])
   const bundle = await normalize(intake)
   expect(bundle.report.provider).toBe('grok')
-  expect(bundle.sources.map(s => s.text)).toEqual(['We decided to pilot the list in January.', 'January works for the pilot.'])
+  expect(bundle.sources.map(s => [s.role, s.text])).toEqual([
+    ['user', 'We decided to pilot the list in January.'], ['reasoning', 'hidden reasoning'],
+    ['reasoning', 'Checked the calendar.'], ['assistant', 'January works for the pilot.'],
+  ])
   expect(bundle.report.issues.map(i => i.code)).toContain('excluded-files')
+  // Empty sections stay quiet. Only media_posts has content.
+  expect(intake.issues.find(i => i.code === 'ignored-sections')?.detail).toBe('1 non-conversation section was not imported: media_posts.')
 })
 
 test('imports Claude Code sessions from several project folders and skips prompt history', async () => {
@@ -275,7 +295,7 @@ test('Grok regenerated replies off the final path are alternative branches', () 
   const regen = { response: { ...item.responses[1].response, _id: 'resp-old', message: 'Old draft reply.' } }
   const result = adapt('grok', { ...item, responses: [item.responses[0], regen, item.responses[1]] })
   if (!result.ok) throw new Error(result.detail)
-  expect(result.conversation.messages.map(m => [m.id, m.branch])).toEqual([['resp-1', 'active'], ['resp-old', 'alternative'], ['resp-2', 'active']])
+  expect(result.conversation.messages.filter(m => m.role !== 'reasoning').map(m => [m.id, m.branch])).toEqual([['resp-1', 'active'], ['resp-old', 'alternative'], ['resp-2', 'active']])
 })
 
 test('unrecognized records get a provider-neutral error', async () => {
