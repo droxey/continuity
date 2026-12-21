@@ -1,6 +1,6 @@
 import { limits, type FileEntry, type Issue, type Limits } from '../domain/types'
 import { archiveEntries, checkPath, type Entry } from './archive'
-import { jsonArrayRecords } from './json-stream'
+import { jsonArrayRecords, jsonMemberArrayRecords } from './json-stream'
 import { parseBounded } from './preflight'
 
 export interface Row { value: unknown; file: string; index: number }
@@ -127,7 +127,10 @@ export async function streamExport(files: readonly File[], sink: RecordSink, cap
       out.enqueue(chunk)
     }}))
     let index=0
-    const records=family==='conversations' ? jsonArrayRecords(counted,caps,signal) : otherRecords(family,counted,caps,skipped,budget,signal)
+    // Grok wraps its conversations in an object, so stream that member's elements.
+    const records=family==='conversations' ? jsonArrayRecords(counted,caps,signal)
+      : family==='grok' ? jsonMemberArrayRecords(counted,'conversations',caps,signal)
+      : sessionRecords(counted,caps,skipped,budget,signal)
     for await (const {value} of records) {
       signal?.throwIfAborted()
       if (++conversations>caps.conversations) throw new Error('Conversation count limit exceeded.')
@@ -150,11 +153,11 @@ export async function readExport(files: readonly File[], caps:Limits = limits, p
   return {records,...result}
 }
 
-/** Grok wraps conversations in an object; a JSONL session is one logical record. */
-async function* otherRecords(family:'grok'|'jsonl',stream:ReadableStream<Uint8Array>,caps:Limits,skipped:{lines:number},budget:{values:number},signal?:AbortSignal):AsyncGenerator<{value:unknown}> {
+/** A JSONL session is one logical record. */
+async function* sessionRecords(stream:ReadableStream<Uint8Array>,caps:Limits,skipped:{lines:number},budget:{values:number},signal?:AbortSignal):AsyncGenerator<{value:unknown}> {
   const reader=stream.getReader()
-  const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:family==='jsonl'})
-  const validator=family==='jsonl' ? new TextDecoder('utf-8',{fatal:true}) : undefined
+  const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
+  const validator=new TextDecoder('utf-8',{fatal:true})
   const chunks:Uint8Array[]=[]
   const lines:unknown[]=[]
   let length=0, retained=0, oversized=false, first=true
@@ -194,28 +197,13 @@ async function* otherRecords(family:'grok'|'jsonl',stream:ReadableStream<Uint8Ar
       signal?.throwIfAborted()
       const {value,done}=await reader.read()
       if (done) break
-      if (validator) {
-        try { validator.decode(value,{stream:true}) } catch { throw new Error('JSON Lines file contains invalid UTF-8.') }
-      }
-      if (family==='grok') {
-        add(value)
-        if (oversized) throw new Error('Grok file exceeds the record byte limit.')
-      } else {
-        let start=0
-        for (let i=0;i<value.length;i++) if (value[i]===10) { add(value.subarray(start,i)); consumeLine(); start=i+1 }
-        add(value.subarray(start))
-      }
+      try { validator.decode(value,{stream:true}) } catch { throw new Error('JSON Lines file contains invalid UTF-8.') }
+      let start=0
+      for (let i=0;i<value.length;i++) if (value[i]===10) { add(value.subarray(start,i)); consumeLine(); start=i+1 }
+      add(value.subarray(start))
     }
-    if (family==='jsonl') {
-      try { validator!.decode() } catch { throw new Error('JSON Lines file contains invalid UTF-8.') }
-      if (length || oversized) consumeLine()
-      if (lines.length) yield {value:lines}
-    } else {
-      let text:string
-      try { text=readText() } catch { throw new Error('Conversation JSON contains invalid UTF-8.') }
-      const data=parseBounded(text,caps,budget)
-      if (data===null || typeof data!=='object' || !Array.isArray((data as {conversations?:unknown}).conversations)) throw new Error('Expected a Grok export with a conversations array.')
-      for (const value of (data as {conversations:unknown[]}).conversations) yield {value}
-    }
+    try { validator.decode() } catch { throw new Error('JSON Lines file contains invalid UTF-8.') }
+    if (length || oversized) consumeLine()
+    if (lines.length) yield {value:lines}
   } finally { await reader.cancel().catch(()=>{}) }
 }

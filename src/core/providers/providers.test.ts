@@ -151,6 +151,22 @@ test('prefers JSON datasets over session logs, rejects two Grok files, flags mal
   await expect(readExport([file('prod-grok-backend.json', '{"projects":[]}')])).rejects.toThrow(/conversations array/i)
 })
 
+test('streams a Grok file larger than one record, applying record limits per conversation', async () => {
+  const base = grokExport()
+  const conversations = Array.from({ length: 30 }, (_, i) => ({ ...base.conversations[0], conversation: { ...base.conversations[0].conversation, id: `grok-conv-${i}` } }))
+  const text = JSON.stringify({ ...base, conversations, projects: [{ note: 'p'.repeat(4000) }] })
+  const one = JSON.stringify(conversations[0]).length
+  const caps = { ...limits, recordBytes: one + 64, values: 200 }
+  expect(text.length).toBeGreaterThan(caps.recordBytes * 20)
+  const intake = await readExport([file('prod-grok-backend.json', text)], caps)
+  expect(intake.records).toHaveLength(30)
+  expect(intake.files[0].records).toBe(30)
+  const bundle = await normalize(intake)
+  expect(bundle.report.provider).toBe('grok')
+  expect(bundle.report.counts.conversations).toBe(30)
+  await expect(readExport([file('prod-grok-backend.json', text)], { ...caps, recordBytes: one - 1 })).rejects.toThrow(/record byte limit/)
+})
+
 test('linear providers respect the shared text limits', async () => {
   const intake = await readExport([file('conversations.json', JSON.stringify([claudeConversation()]))])
   const { limits } = await import('../../domain/types')

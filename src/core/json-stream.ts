@@ -146,3 +146,107 @@ export async function* jsonLineRecords(stream: ReadableStream<Uint8Array>, caps:
     await reader.cancel().catch(()=>{})
   }
 }
+
+const scalar = /^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)$/
+
+/**
+ * Stream the elements of one array member of a top-level JSON object, such as Grok's
+ * `{"conversations":[...]}`. The other members are scanned for structure and skipped
+ * without being held, so limits apply to each element and peak memory is one element.
+ */
+export function jsonMemberArrayRecords(stream: ReadableStream<Uint8Array>, key: string, caps: Limits, signal?: AbortSignal): AsyncGenerator<JsonRecord> {
+  const missing = () => new Error(`Expected a JSON object with a ${key} array.`)
+  const utf8 = new TextDecoder('utf-8', { fatal: true })
+  // bom, open: expect '{'. first: expect key or '}'. key: expect key. name: inside a key.
+  // colon: expect ':'. value: expect a member value. pass: inside the target array.
+  // skip: inside a skipped string or container. literal: inside a skipped scalar.
+  // after: expect ',' or '}'. done: only whitespace may follow.
+  let state: 'bom'|'open'|'first'|'key'|'name'|'colon'|'value'|'pass'|'skip'|'literal'|'after'|'done' = 'bom'
+  let bomAt = 0, inString = false, escaped = false, target = false, found = false
+  let name: number[] = [], text = ''
+  const stack: number[] = []
+  const seen = new Set<string>()
+  const endScalar = () => {
+    if (!scalar.test(text)) throw syntax()
+    text = ''; state = 'after'
+  }
+  const extract = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, out) {
+      try { utf8.decode(chunk, { stream: true }) } catch { throw new Error('Conversation JSON contains invalid UTF-8.') }
+      let start = state==='pass' ? 0 : -1
+      for (let i=0; i<chunk.length; i++) {
+        const b = chunk[i]
+        if (state==='bom') {
+          if (b===bom[bomAt]) { if (++bomAt===3) state='open'; continue }
+          if (bomAt) throw syntax()
+          state='open'
+        }
+        if (state==='name') {
+          if (name.length > caps.stringBytes) throw new Error('String byte limit exceeded.')
+          name.push(b)
+          if (escaped) escaped = false
+          else if (b===0x5c) escaped = true
+          else if (b===0x22) {
+            let decoded: string
+            try { decoded = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(name))) as string } catch { throw syntax() }
+            if (seen.has(decoded)) throw new Error('Duplicate JSON object key.')
+            seen.add(decoded); target = decoded===key; name = []; state = 'colon'
+          }
+          continue
+        }
+        if (state==='pass' || state==='skip') {
+          if (inString) {
+            if (escaped) escaped = false
+            else if (b===0x5c) escaped = true
+            else if (b===0x22) { inString = false; if (!stack.length) state = 'after' }
+          } else if (b===0x22) inString = true
+          else if (b===0x7b || b===0x5b) { stack.push(b); if (stack.length>caps.depth+1) throw new Error('JSON nesting depth limit exceeded.') }
+          else if (b===0x7d || b===0x5d) {
+            if (stack.pop()!==(b===0x7d ? 0x7b : 0x5b)) throw syntax()
+            if (!stack.length) state = 'after'
+          }
+          if (state==='after' && start>=0) { out.enqueue(chunk.subarray(start, i+1)); start = -1 }
+          continue
+        }
+        if (state==='literal') {
+          if (space(b) || b===0x2c || b===0x7d) { endScalar(); i--; continue }
+          if (text.length > 64) throw syntax()
+          text += String.fromCharCode(b)
+          continue
+        }
+        if (space(b)) continue
+        if (state==='open') { if (b!==0x7b) throw missing(); state = 'first'; continue }
+        if (state==='first' || state==='key') {
+          if (state==='first' && b===0x7d) { state = 'done'; continue }
+          if (b!==0x22) throw syntax()
+          name = [b]; state = 'name'; continue
+        }
+        if (state==='colon') { if (b!==0x3a) throw syntax(); state = 'value'; continue }
+        if (state==='value') {
+          if (target) {
+            if (b!==0x5b) throw missing()
+            found = true; state = 'pass'; stack.push(b); start = i
+          } else if (b===0x22) { state = 'skip'; inString = true }
+          else if (b===0x7b || b===0x5b) { state = 'skip'; stack.push(b) }
+          else if (b===0x7d || b===0x5d || b===0x2c || b===0x3a) throw syntax()
+          else { state = 'literal'; text = String.fromCharCode(b) }
+          continue
+        }
+        if (state==='after') {
+          if (b===0x2c) state = 'key'
+          else if (b===0x7d) state = 'done'
+          else throw syntax()
+          continue
+        }
+        throw syntax()
+      }
+      if (start>=0) out.enqueue(chunk.subarray(start))
+    },
+    flush() {
+      try { utf8.decode() } catch { throw new Error('Conversation JSON contains invalid UTF-8.') }
+      if (state!=='done') throw syntax()
+      if (!found) throw missing()
+    },
+  })
+  return jsonArrayRecords(stream.pipeThrough(extract), caps, signal)
+}

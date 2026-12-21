@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { jsonArrayRecords, jsonLineRecords } from './json-stream'
+import { jsonArrayRecords, jsonLineRecords, jsonMemberArrayRecords } from './json-stream'
 import { limits, type Limits } from '../domain/types'
 
 const bytes = (text: string) => new TextEncoder().encode(text)
@@ -75,4 +75,35 @@ test('rejects bad JSON Lines: a later BOM, invalid JSON, invalid UTF-8 and overs
   const long = bytes(JSON.stringify('x'.repeat(100)) + '\n')
   await expect(lines(chunked(long, 8, () => { cancelled = true }), { ...limits, recordBytes: 50 })).rejects.toThrow(/record byte limit/)
   expect(cancelled).toBe(true)
+})
+
+const member = async (stream: ReadableStream<Uint8Array>, caps: Limits = limits) => {
+  const out: unknown[] = []
+  for await (const r of jsonMemberArrayRecords(stream, 'conversations', caps)) out.push(r.value)
+  return out
+}
+
+test('streams the elements of one top-level member array and skips the other members', async () => {
+  const conversations = [{ id: 'a', t: 'x "]}" \\ \u{1F600}' }, { id: 'b', r: [1, [2, { c: null }]] }]
+  const doc = { projects: [{ name: 'p ]} "', n: -1.5e3, ok: true, none: null }], conversations, tasks: {}, media_posts: [] }
+  const input = new Uint8Array([0xef, 0xbb, 0xbf, ...bytes(' ' + JSON.stringify(doc, null, 1) + '\n')])
+  for (const size of [1, 2, 3, 7, 64]) expect(await member(chunked(input, size))).toEqual(conversations)
+  expect(await member(chunked(bytes('{"conversations":[]}'), 1))).toEqual([])
+  expect(await member(chunked(bytes('{"conversation\\u0073":[1]}'), 2))).toEqual([1])
+})
+
+test('rejects a missing, repeated or non-array member and malformed surrounding JSON', async () => {
+  for (const text of ['', '[]', '{}', '{"projects":[]}', '{"conversations":{}}', '{"conversations":"x"}',
+    '{"conversations":[],"conversations":[]}', '{"conversations":[]', '{"conversations":[]} x', '{"conversations":[],}',
+    '{"a":[},"conversations":[]}', '{"a":nope,"conversations":[]}', '{"a" 1,"conversations":[]}', '{"conversations":[1,]}', '{conversations:[]}']) {
+    await expect(member(chunked(bytes(text), 3)), text).rejects.toThrow()
+  }
+  await expect(member(chunked(new Uint8Array([...bytes('{"a":"'), 0xff, ...bytes('","conversations":[]}')]), 2))).rejects.toThrow(/UTF-8/)
+})
+
+test('bounds each member record, not the whole document', async () => {
+  const rows = Array.from({ length: 40 }, (_, i) => ({ id: i, t: 'z'.repeat(100) }))
+  const doc = bytes(JSON.stringify({ projects: [{ big: 'p'.repeat(5000) }], conversations: rows }))
+  expect(await member(chunked(doc, 97), { ...limits, recordBytes: 200, values: 10 })).toHaveLength(40)
+  await expect(member(chunked(bytes(JSON.stringify({ conversations: [{ t: 'x'.repeat(500) }] })), 50), { ...limits, recordBytes: 200 })).rejects.toThrow(/record byte limit/)
 })
