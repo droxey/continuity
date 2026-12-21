@@ -44,11 +44,18 @@ export function grokExport() {
           model: 'grok-3', file_attachments: [] } },
         { response: { _id: 'resp-2', conversation_id: 'grok-conv-1', parent_response_id: 'resp-1', sender: 'ASSISTANT',
           message: 'January works for the pilot.', create_time: { $date: '2026-02-03T04:05:30.000Z' },
-          model: 'grok-3', thinking_trace: 'hidden reasoning', file_attachments: ['asset-1'] },
+          model: 'grok-3', thinking_trace: 'hidden reasoning', file_attachments: ['asset-1'],
+          // Shapes seen in a real export: agent traces are objects, cards are JSON strings.
+          agent_thinking_traces: [{ agent_id: { rollout_id: 'rollout-1' }, thinking_trace: 'Checked the calendar.' }, { agent_id: { rollout_id: 'rollout-2' } }],
+          web_search_results: [{ url: 'https://example.com/a', title: 'Example', preview: 'Example preview', favicon: null }],
+          card_attachments_json: ['{"id":"card-1","cardType":"example"}'],
+          steps: [{}, {}] },
           share_link: {} },
       ],
     }],
     projects: [],
+    media_posts: [{ id: 'post-1' }],
+    tasks: [],
   }
 }
 

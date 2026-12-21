@@ -6,7 +6,8 @@ export const providerNames: Readonly<Record<ProviderId, string>> = {
   chatgpt: 'ChatGPT', claude: 'Claude', grok: 'Grok', 'claude-code': 'Claude Code', codex: 'Codex CLI',
 }
 
-export type Role = 'user' | 'assistant' | 'tool' | 'system' | 'unknown'
+/** `reasoning` is a model's thinking trace, kept apart from the reply it produced. */
+export type Role = 'user' | 'assistant' | 'reasoning' | 'tool' | 'system' | 'unknown'
 
 /** One message in a provider-neutral, linear conversation. Only plain text parts are kept. */
 export interface LinearMessage {
