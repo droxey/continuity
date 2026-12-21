@@ -285,9 +285,10 @@ test('streams provider sessions into the normalizer and keeps JSONL warnings', a
   expect(bundle.sources.map(s => s.text)).toContain('Please keep the test names short.')
 })
 
-test('enforces the JSONL value budget across session files', async () => {
+test('applies the JSONL value budget to each session file, as other providers do per conversation', async () => {
   const files=[file('a.jsonl', '{"x":1}\n'),file('b.jsonl', '{"x":1}\n')]
-  await expect(readExport(files, { ...limits, values: 5 })).rejects.toThrow(/value limit/i)
+  expect((await readExport(files, { ...limits, values: 3 })).records).toHaveLength(2)
+  await expect(readExport([file('a.jsonl', '{"x":1}\n{"x":1}\n')], { ...limits, values: 3 })).rejects.toThrow(/value limit/i)
 })
 
 test('Grok regenerated replies off the final path are alternative branches', () => {
