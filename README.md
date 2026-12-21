@@ -52,14 +52,13 @@ One import holds one tool's export. Choose ZIP files or extracted files, not bot
 
 ## Size limits
 
-ChatGPT and Claude conversation files stream one conversation at a time. This means a 2 GB export ZIP can work, including Zip64 archives. These limits apply to one import.
+ChatGPT, Claude and Grok conversation files stream one conversation at a time. This means a 2 GB export ZIP can work, including Zip64 archives. These limits apply to one import.
 
 | What | Limit |
 | --- | --- |
 | Conversation files the app reads (JSON and JSONL) | 4 GiB in total |
 | Chat text the app keeps for review | 600 million characters |
-| One ChatGPT or Claude conversation | 128 MiB |
-| One Grok `prod-grok-backend.json` file | 128 MiB |
+| One ChatGPT, Claude or Grok conversation | 128 MiB |
 | One Claude Code or Codex session log | 128 MiB of parsed lines |
 | Conversations and session logs | 100,000 combined |
 | Files in a ZIP, or files you select | 200,000 |
