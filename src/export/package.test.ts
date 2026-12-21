@@ -1,5 +1,5 @@
 import {unzipSync} from 'fflate';
-import {expect,test} from 'vitest';
+import {expect,test,vi} from 'vitest';
 import type {ExtractedItem,SourceText} from '../domain/types';
 import type {PrivacyPolicy} from '../privacy';
 import {buildContinuityPackage, createJsonValueScanner} from './package';
@@ -111,6 +111,23 @@ const many=(n:number)=>{
     spans:[{sourceId:s.id,start:0,end:s.text.length}]} as ExtractedItem));
   return {sources,items,policy:{},removal:false} as const;
 };
+
+test('encodes the package in chunks small enough for the young generation',async()=>{
+  // V8 puts any object over 128 KiB in old space, where it stays as garbage
+  // until a full collection. Big package chunks piled up that way and set the
+  // worker's memory peak on large exports.
+  const options=many(5000);
+  const encode=vi.spyOn(TextEncoder.prototype,'encode');
+  try {
+    for (const format of ['json','markdown'] as const) {
+      encode.mockClear();
+      const result=await buildContinuityPackage({...options,format});
+      expect(result.size).toBeGreaterThan(1024**2);
+      const longest=Math.max(...encode.mock.calls.map(([text])=>text?.length ?? 0));
+      expect(longest*2).toBeLessThan(128*1024);
+    }
+  } finally { encode.mockRestore(); }
+});
 
 test('writes the same files whatever the chunk size',async()=>{
   const options=many(40);
