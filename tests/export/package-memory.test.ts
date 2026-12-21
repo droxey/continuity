@@ -30,12 +30,12 @@ test('keeps little per item while the package streams out',async()=>{
     return {...fork,safetyCheck(){
       const check=fork.safetyCheck();
       // Sample at whole-chunk checks only; JSON values are checked one short string at a time.
-      return (text:string)=>{if(text.length>=64*1024){gc();peak=Math.max(peak,process.memoryUsage().heapUsed-before);}check(text);};
+      return (text:string)=>{if(text.length>=16*1024){gc();peak=Math.max(peak,process.memoryUsage().heapUsed-before);}check(text);};
     }};
   }} as typeof projection;
   const built=await buildContinuityPackage({sources,items,policy:{},removal:true,format:'zip',projection:watched,chunkChars:128*1024});
   expect(built.manifest.itemCount).toBe(count);
   expect(peak).toBeGreaterThan(0);
-  // Rendering every record first kept about 920 bytes per item here; streaming keeps about 340.
+  // Rendering every record first kept about 640 bytes per item here; streaming keeps about 310.
   expect(peak/count).toBeLessThan(450);
 },60000);
