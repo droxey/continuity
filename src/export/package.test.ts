@@ -244,3 +244,30 @@ test.each(['json','markdown','zip'] as const)(
     })).rejects.toThrow(/protected value/i);
   },
 );
+
+test('leaves model reasoning out unless the export opts in',async()=>{
+  const thought={...source('thought',null),role:'reasoning'};
+  const reply={...source('reply',null),role:'assistant'};
+  const items:ExtractedItem[]=[
+    item('said'),
+    {...item('thought'),role:'reasoning'},
+    // A merged item whose text can carry reasoning.
+    {...item('merged'),sourceIds:['said','thought'],spans:[{sourceId:'said',start:0,end:5},{sourceId:'thought',start:0,end:5}]},
+    // Reasoning cited only as evidence is removed from the item.
+    {...item('reply'),role:'assistant',evidenceIds:['reply','thought'],spans:[{sourceId:'reply',start:0,end:17},{sourceId:'thought',start:0,end:5}]},
+    {...item('related'),relationship:{kind:'contradicts',targetId:'thought'}},
+  ];
+  const options={sources:[source('said',null),thought,reply,source('merged',null),source('related',null)],items,policy:{},removal:false,format:'json'} as const;
+  const out=await buildContinuityPackage(options);
+  const text=await textOf(out);
+  expect(text).not.toContain('Source text thought.');
+  expect(out.manifest.itemCount).toBe(3);
+  expect(out.manifest.reasoning).toEqual({included:false,available:3,excludedItems:2});
+  const parsed=JSON.parse(text);
+  expect(parsed.items.find((i:{text:string})=>i.text==='Source text related.').relationship).toBeUndefined();
+
+  const opted=await buildContinuityPackage({...options,includeReasoning:true});
+  expect(await textOf(opted)).toContain('Source text thought.');
+  expect(opted.manifest.itemCount).toBe(5);
+  expect(opted.manifest.reasoning).toEqual({included:true,available:3,excludedItems:0});
+});

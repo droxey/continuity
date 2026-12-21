@@ -68,4 +68,4 @@ export class AnalysisClient {
 export type Format = "zip" | "markdown" | "json";
 export type Page<T> = {rows:T[], total:number, nextOffset:number | null, omitted?:number};
 export const emptyPage = {rows:[],total:0,nextOffset:null};
-export type PackagePreview = {filename:string,mime:string,bytes:number,excerpt:string,truncated:boolean,manifest:{remainingFindings:number,sourceCount:number,coverage:{catalogCategories:number,localPatternCategories:number,manualCategories:number}}};
+export type PackagePreview = {filename:string,mime:string,bytes:number,excerpt:string,truncated:boolean,manifest:{remainingFindings:number,sourceCount:number,reasoning?:{included:boolean,available:number,excludedItems:number},coverage:{catalogCategories:number,localPatternCategories:number,manualCategories:number}}};

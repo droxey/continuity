@@ -273,3 +273,34 @@ test("keyboard controls on import pass WCAG AA checks",async({page})=>{
   const result=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
   expect(result.violations.map(v=>v.id)).toEqual([]);
 });
+
+test("Grok reasoning stays out of the package until the user includes it", async ({page}) => {
+  const r=(id:string,parent:string|null,sender:string,message:string,extra={})=>({response:{_id:id,parent_response_id:parent,sender,message,create_time:1700000000,...extra}});
+  const payload={conversations:[{conversation:{id:"g1"},responses:[
+    r("q",null,"human","We decided to pilot the list in January."),
+    r("a","q","assistant","January works.",{thinking_trace:"We decided to compare the March list first."}),
+  ]}]};
+  await page.goto("/");
+  await page.getByLabel("Choose export files").setInputFiles({name:"prod-grok-backend.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(payload))});
+  await page.getByRole("checkbox",{name:/reviewed the validation/i}).check();
+  await page.getByRole("button",{name:"Review privacy"}).click();
+  await page.getByRole("button",{name:"Confirm privacy and extract"}).click();
+  await page.getByRole("button",{name:"Preview package"}).click();
+  await page.getByLabel("File format").selectOption("json");
+  const include=page.getByRole("checkbox",{name:"Include model reasoning"});
+  await expect(include).not.toBeChecked();
+  await expect(page.getByText(/1 selected item uses the model's thinking traces/)).toBeVisible();
+  async function download() {
+    await page.getByRole("checkbox",{name:/reviewed the package/i}).check();
+    const pending=page.waitForEvent("download");
+    await page.getByRole("button",{name:"Download package"}).click();
+    const chunks:Buffer[]=[];
+    for await(const chunk of (await (await pending).createReadStream())!) chunks.push(chunk);
+    return Buffer.concat(chunks).toString();
+  }
+  expect(await download()).not.toContain("March list");
+  await include.check();
+  // Changing the choice clears the review acknowledgement.
+  await expect(page.getByRole("checkbox",{name:/reviewed the package/i})).not.toBeChecked();
+  expect(await download()).toContain("March list");
+});

@@ -562,3 +562,19 @@ test('hands a package larger than the worker page limit to the page as one Blob'
   const exported=JSON.parse(await download.file.text())
   expect(JSON.stringify(exported)).toContain('Always cite option 2999.')
 })
+test('leaves Grok reasoning out of the package unless the download opts in',async()=>{
+  const s=new AnalysisSession()
+  const r=(id:string,parent:string|null,sender:string,message:string,extra={})=>({response:{_id:id,parent_response_id:parent,sender,message,create_time:1,...extra}})
+  await s.run('import',{files:[jsonFile('prod-grok-backend.json',{conversations:[{conversation:{id:'g1'},responses:[
+    r('q',null,'human','We decided to pilot the list in January.'),
+    r('a','q','assistant','January works.',{thinking_trace:'We decided to compare the March list first.'}),
+  ]}]})]})
+  await s.run('confirm',{policy:{},removal:true});await s.run('extract')
+  const text=async(fields:Record<string,unknown>)=>(await s.run('download',{format:'json',...fields}) as {file:Blob}).file.text()
+  expect(await text({})).not.toContain('March list')
+  const preview=await s.run('packagePreview',{format:'json'}) as {manifest:{reasoning:{included:boolean;available:number;excludedItems:number}}}
+  expect(preview.manifest.reasoning).toEqual({included:false,available:1,excludedItems:1})
+  expect(await text({includeReasoning:true})).toContain('March list')
+  // A cached build for one choice is never served for the other.
+  expect(await text({})).not.toContain('March list')
+})

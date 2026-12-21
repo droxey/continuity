@@ -94,9 +94,9 @@ export default function App() {
       setReceipts(list=>Object.fromEntries(Object.entries(list).filter(([id])=>id!==fields.itemId&&!(fields.itemIds as string[]|undefined)?.includes(id))));
       setVersion(v=>v+1);setStatus("Review updated.");});
   }
-  function download(format:Format) {
+  function download(format:Format,includeReasoning:boolean) {
     void run("Preparing the download…",async current=>{
-      const result=await client.call<{filename:string,file:Blob}>("download",{format});current();
+      const result=await client.call<{filename:string,file:Blob}>("download",{format,includeReasoning});current();
       const url=URL.createObjectURL(result.file);
       const link=document.createElement("a");link.href=url;link.download=result.filename;document.body.appendChild(link);link.click();link.remove();
       window.setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus("The package is ready in your browser downloads.");

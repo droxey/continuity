@@ -18,6 +18,8 @@ export interface PackageOptions {
   excerpt?: {member:string;offset:number;length:number};
   /** The export format the sources came from. */
   provider?: ProviderId;
+  /** Keep model reasoning, such as Grok thinking traces. Off unless the user opts in. */
+  includeReasoning?: boolean;
   /** The confirmed projection of these sources, policy and removal setting. It is forked, not rescanned. */
   projection?: Projection;
 }
@@ -336,10 +338,32 @@ function evidenceIndex(sources:readonly SourceText[], projectText:(text:string)=
   return {cite,evidence,text,timeOf,bySource,starts,ends,get count() { return sourceIds.length; }};
 }
 
+/**
+ * Leave out model reasoning unless the user opted in. An item built from any reasoning
+ * source is dropped, since merged text can carry it. Reasoning cited only as evidence
+ * is removed from the item. `available` counts included items that hold any reasoning.
+ */
+function withoutReasoning(sources:readonly SourceText[], items:readonly ExtractedItem[], include:boolean) {
+  const thought=new Set(sources.flatMap(source=>source.role==='reasoning' ? [source.id] : []));
+  const built=(item:ExtractedItem)=>item.role==='reasoning' || item.sourceIds.some(id=>thought.has(id));
+  const cites=(item:ExtractedItem)=>(item.evidenceIds ?? []).some(id=>thought.has(id));
+  const available=items.filter(item=>item.included && (built(item) || cites(item))).length;
+  const dropped=new Set<string>();
+  if (include || !thought.size) return {items,available,dropped,present:thought.size>0};
+  const kept=items.flatMap(item=>{
+    if (built(item)) { if (item.included) dropped.add(item.id); return []; }
+    if (!cites(item)) return [item];
+    return [{...item,evidenceIds:item.evidenceIds!.filter(id=>!thought.has(id)),spans:item.spans?.filter(span=>!thought.has(span.sourceId))}];
+  });
+  return {items:kept,available,dropped,present:true};
+}
+
 export async function buildContinuityPackage(options:PackageOptions) {
-  const {sources,items,policy,removal,format} = options;
+  const {sources,policy,removal,format} = options;
   if (typeof removal !== 'boolean') throw new Error('Choose the privacy mode for this export.');
   const projection = options.projection?.fork() ?? projectPrivacy(sources,policy,removal);
+  const reasoning = withoutReasoning(sources,options.items,options.includeReasoning === true);
+  const items = reasoning.items;
   const selected = items.filter(item=>item.included);
   // Only relationships look items up by id, so the map is built only when one exists.
   const related=selected.some(item=>item.relationship);
@@ -364,6 +388,7 @@ export async function buildContinuityPackage(options:PackageOptions) {
       method:item.method && methods.has(item.method) ? item.method : 'local rule',
       decisionStatus:item.decisionStatus && statuses.has(item.decisionStatus) ? item.decisionStatus : undefined,
       relationship:item.relationship ? (()=>{
+        if(reasoning.dropped.has(item.relationship.targetId)) return undefined;
         const targetId=selectedIds.get(item.relationship.targetId);
         if(!targetId || item.relationship.targetId===item.id || !['superseded by','contradicts'].includes(item.relationship.kind)) throw new Error('A relationship needs a different included item. Return to review.');
         return {kind:item.relationship.kind,targetId};
@@ -434,6 +459,8 @@ export async function buildContinuityPackage(options:PackageOptions) {
     schemaVersion:1, removal, sourceProvider:options.provider && Object.hasOwn(providerNames,options.provider) ? options.provider : null, policyFingerprint:await privacyFingerprint(policy,removal), scope,
     coverage:{catalogCategories:catalog.length,localPatternCategories,manualCategories:catalog.length-localPatternCategories},
     itemCount:selected.length, sourceCount,
+    // Present only when the sources hold reasoning, so other packages keep their bytes.
+    ...(reasoning.present ? {reasoning:{included:options.includeReasoning === true, available:reasoning.available, excludedItems:reasoning.dropped.size}} : {}),
     excludedCount:typeof inputCount==='number' && Number.isSafeInteger(inputCount) && inputCount>=0 ? inputCount : null,
     excludedCountMeaning:'Legacy caller-reported count, not a total of all omitted content. See omissions for separate units.',
     omissions:counts ? {excludedReviewItems:counts.excludedReviewItems,unclassifiedPassages:counts.unclassifiedPassages,opaqueContent:counts.opaqueContent,unselectedFiles:counts.unselectedFiles} : null,
