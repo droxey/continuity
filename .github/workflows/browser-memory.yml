@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         # Before (main at the time of measuring) and after the JSON preview memory fix.
-        app_ref: [fa37a2e485ada74ed209991771f81005e877a512, bd303f738164f9eab94d55e67676d2739f14cfde]
+        app_ref: [fa37a2e485ada74ed209991771f81005e877a512, 13276ad7607234036f1348a42f151a858a3cdf75]
         run: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
